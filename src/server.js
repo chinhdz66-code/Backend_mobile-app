@@ -50,6 +50,9 @@ const reviewRoutes = require('./routes/reviewRoutes');
 // Nạp bản đồ phân luồng của khu vực Cinemas
 const cinemaRoutes = require('./routes/cinemaRoutes');
 
+// Nạp bản đồ phân luồng của khu vực Showtimes
+const showtimeRoutes = require('./routes/showtimeRoutes');
+
 // Định tuyến tổng: Mọi luồng đi vào /api/users đều phải chạy qua userRoutes
 app.use('/api/users', userRoutes);
 
@@ -61,6 +64,9 @@ app.use('/api/reviews', reviewRoutes);
 
 // Định tuyến tổng: Mọi luồng đi vào /api/cinemas đều phải chạy qua cinemaRoutes
 app.use('/api/cinemas', cinemaRoutes);
+
+// Định tuyến tổng: Mọi luồng đi vào /api/showtimes đều phải chạy qua showtimeRoutes
+app.use('/api/showtimes', showtimeRoutes);
 
 // Cho sever chạy và bắt đầu lắng nghe các request từ client
 app.listen(PORT, '0.0.0.0', () => {
