@@ -1,6 +1,7 @@
 
 const cinemaModel = require('../models/cinemaModel');
 
+// Hàm lấy danh sách tất cả các rạp
 const layDanhSachRap = async () => {
     return await cinemaModel.layTatCaRap();
 };

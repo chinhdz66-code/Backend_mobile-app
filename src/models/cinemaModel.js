@@ -1,5 +1,6 @@
 const pool = require('../database');
 
+// Hàm lấy danh sách tất cả các rạp
 const layTatCaRap = async () => {
     const query = `
         SELECT cinema_id, name, address, hotline, latitude, longitude
@@ -10,6 +11,7 @@ const layTatCaRap = async () => {
     return rows;
 };
 
+// Hàm lấy chi tiết rạp theo cinemaId
 const layChiTietRap = async (cinemaId) => {
     const query = `
         SELECT cinema_id, name, address, hotline, latitude, longitude

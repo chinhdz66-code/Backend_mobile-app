@@ -1,0 +1,85 @@
+const showtimeModel = require('../models/showtimeModel');
+
+// Hàm lấy danh sách suất chiếu theo movieId, cinemaId và date
+const layLichChieu = async ({ movieId, cinemaId, date }) => {
+    // Bắt buộc truyền ít nhất 1 bộ lọc để tránh tải cùng lúc cả 2.000 suất chiếu
+    if (!movieId && !cinemaId && !date) {
+        throw new Error("Vui lòng chọn ít nhất một điều kiện lọc (movie_id, cinema_id hoặc date)");
+    }
+
+    if (movieId && isNaN(movieId)) {
+        throw new Error("ID phim không hợp lệ");
+    }
+
+    if (cinemaId && isNaN(cinemaId)) {
+        throw new Error("ID rạp không hợp lệ");
+    }
+
+    const regexNgay = /^\d{4}-\d{2}-\d{2}$/;
+    if (date && !regexNgay.test(date)) {
+        throw new Error("Định dạng ngày phải là YYYY-MM-DD");
+    }
+
+    const rows = await showtimeModel.layDanhSachSuatChieu({ movieId, cinemaId, date });
+
+    // Nếu khách chọn theo RẠP (có cinemaId nhưng không truyền movieId) -> gom nhóm theo PHIM
+    if (cinemaId && !movieId) {
+        const mapPhim = new Map();
+        for (const row of rows) {
+            if (!mapPhim.has(row.movie_id)) {
+                mapPhim.set(row.movie_id, {
+                    movie_id: row.movie_id,
+                    movie_title: row.movie_title,
+                    duration_minutes: row.duration_minutes,
+                    showtimes: []
+                });
+            }
+
+            mapPhim.get(row.movie_id).showtimes.push({
+                showtime_id: row.showtime_id,
+                room_id: row.room_id,
+                room_name: row.room_name,
+                start_time: row.start_time,
+                end_time: row.end_time,
+                base_price: Number(row.base_price),
+                member_price: Number(row.member_price),
+                capacity: row.capacity,
+                available_seats: row.capacity - Number(row.booked_seats)
+            });
+        }
+        return Array.from(mapPhim.values());
+    }
+
+    // Các trường hợp còn lại (chọn theo Phim, chọn cả Phim+Rạp, hoặc chỉ chọn Ngày) -> gom nhóm theo RẠP
+    const mapRap = new Map();
+    for (const row of rows) {
+        if (!mapRap.has(row.cinema_id)) {
+            mapRap.set(row.cinema_id, {
+                cinema_id: row.cinema_id,
+                cinema_name: row.cinema_name,
+                cinema_address: row.cinema_address,
+                showtimes: []
+            });
+        }
+
+        mapRap.get(row.cinema_id).showtimes.push({
+            showtime_id: row.showtime_id,
+            movie_id: row.movie_id,
+            movie_title: row.movie_title,
+            room_id: row.room_id,
+            room_name: row.room_name,
+            start_time: row.start_time,
+            end_time: row.end_time,
+            base_price: Number(row.base_price),
+            member_price: Number(row.member_price),
+            capacity: row.capacity,
+            available_seats: row.capacity - Number(row.booked_seats)
+        });
+    }
+
+    return Array.from(mapRap.values());
+};
+
+module.exports = {
+    layLichChieu
+};

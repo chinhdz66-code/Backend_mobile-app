@@ -1,5 +1,6 @@
 const cinemaService = require('../services/cinemaService');
 
+// Lấy danh sách tất cả các rạp
 const getAllCinemas = async (req, res) => {
     try {
         const danhSach = await cinemaService.layDanhSachRap();
@@ -13,6 +14,7 @@ const getAllCinemas = async (req, res) => {
     }
 };
 
+// Lấy chi tiết rạp theo id 
 const getCinemaById = async (req, res) => {
     try {
         const { id } = req.params;
