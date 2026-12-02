@@ -1,13 +1,14 @@
 const showtimeService = require('../services/showtimeService');
 
-// Lấy danh sách suất chiếu theo movieId, cinemaId và date
+// Lấy danh sách suất chiếu theo movieId, cinemaId, date và keyword
 const getShowtimes = async (req, res) => {
     try {
-        const { movie_id, cinema_id, date } = req.query;
+        const { movie_id, cinema_id, date, keyword } = req.query;
         const ketQua = await showtimeService.layLichChieu({
             movieId: movie_id,
             cinemaId: cinema_id,
-            date
+            date,
+            keyword
         });
 
         res.status(200).json({

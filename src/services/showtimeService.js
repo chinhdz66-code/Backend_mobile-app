@@ -1,9 +1,9 @@
 const showtimeModel = require('../models/showtimeModel');
 
-// Hàm lấy danh sách suất chiếu theo movieId, cinemaId và date
-const layLichChieu = async ({ movieId, cinemaId, date }) => {
+// Hàm lấy danh sách suất chiếu theo movieId, cinemaId, date và keyword
+const layLichChieu = async ({ movieId, cinemaId, date, keyword }) => {
     // Bắt buộc truyền ít nhất 1 bộ lọc để tránh tải cùng lúc cả 2.000 suất chiếu
-    if (!movieId && !cinemaId && !date) {
+    if (!movieId && !cinemaId && !date && !keyword) {
         throw new Error("Vui lòng chọn ít nhất một điều kiện lọc (movie_id, cinema_id hoặc date)");
     }
 
@@ -20,7 +20,7 @@ const layLichChieu = async ({ movieId, cinemaId, date }) => {
         throw new Error("Định dạng ngày phải là YYYY-MM-DD");
     }
 
-    const rows = await showtimeModel.layDanhSachSuatChieu({ movieId, cinemaId, date });
+    const rows = await showtimeModel.layDanhSachSuatChieu({ movieId, cinemaId, date, keyword });
 
     // Nếu khách chọn theo RẠP (có cinemaId nhưng không truyền movieId) -> gom nhóm theo PHIM
     if (cinemaId && !movieId) {
@@ -31,6 +31,9 @@ const layLichChieu = async ({ movieId, cinemaId, date }) => {
                     movie_id: row.movie_id,
                     movie_title: row.movie_title,
                     duration_minutes: row.duration_minutes,
+                    genre: row.genre,
+                    poster_url: row.poster_url,
+                    age_rating: row.age_rating,
                     showtimes: []
                 });
             }

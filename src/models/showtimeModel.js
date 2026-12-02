@@ -1,13 +1,16 @@
 const pool = require('../database');
 
-// Hàm lấy danh sách suất chiếu theo movieId, cinemaId và date
-const layDanhSachSuatChieu = async ({ movieId, cinemaId, date }) => {
+// Hàm lấy danh sách suất chiếu theo movieId, cinemaId, date và keyword
+const layDanhSachSuatChieu = async ({ movieId, cinemaId, date, keyword }) => {
     let query = `
         SELECT 
             sh.showtime_id,
             sh.movie_id,
             m.title AS movie_title,
             m.duration_minutes,
+            m.genre,
+            m.poster_url,
+            m.age_rating,
             sh.room_id,
             r.name AS room_name,
             r.capacity,
@@ -45,6 +48,10 @@ const layDanhSachSuatChieu = async ({ movieId, cinemaId, date }) => {
     if (date) {
         query += ' AND DATE(sh.start_time) = ?';
         params.push(date);
+    }
+    if (keyword) {
+        query += ' AND (m.title LIKE ? OR c.name LIKE ? OR c.address LIKE ?)';
+        params.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`);
     }
 
     query += ' ORDER BY c.cinema_id ASC, sh.start_time ASC';
