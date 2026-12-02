@@ -60,6 +60,61 @@ const layDanhSachSuatChieu = async ({ movieId, cinemaId, date, keyword }) => {
     return rows;
 };
 
+// Hàm lấy thông tin chi tiết của một suất chiếu
+const layThongTinSuatChieu = async (showtimeId) => {
+    const query = `
+        SELECT 
+            sh.showtime_id,
+            sh.movie_id,
+            m.title AS movie_title,
+            sh.room_id,
+            r.name AS room_name,
+            r.capacity,
+            c.cinema_id,
+            c.name AS cinema_name,
+            sh.start_time,
+            sh.end_time,
+            sh.base_price,
+            sh.member_price
+        FROM Showtimes sh
+        JOIN Movies m ON sh.movie_id = m.movie_id
+        JOIN Rooms r ON sh.room_id = r.room_id
+        JOIN Cinemas c ON r.cinema_id = c.cinema_id
+        WHERE sh.showtime_id = ?
+    `;
+    const [rows] = await pool.query(query, [showtimeId]);
+    return rows[0];
+};
+
+// Hàm lấy sơ đồ ghế theo suất chiếu
+const laySoDoGheTheoSuatChieu = async (showtimeId) => {
+    const query = `
+        SELECT 
+            st.seat_id,
+            st.seat_name,
+            st.type,
+            CASE 
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM Booking_Seats bs
+                    JOIN Bookings b ON bs.booking_id = b.booking_id
+                    WHERE b.showtime_id = sh.showtime_id
+                      AND bs.seat_id = st.seat_id
+                      AND b.status IN ('pending', 'paid')
+                ) THEN 1
+                ELSE 0
+            END AS is_booked
+        FROM Showtimes sh
+        JOIN Seats st ON sh.room_id = st.room_id
+        WHERE sh.showtime_id = ?
+        ORDER BY st.seat_id ASC
+    `;
+    const [rows] = await pool.query(query, [showtimeId]);
+    return rows;
+};
+
 module.exports = {
-    layDanhSachSuatChieu
+    layDanhSachSuatChieu,
+    layThongTinSuatChieu,
+    laySoDoGheTheoSuatChieu
 };
