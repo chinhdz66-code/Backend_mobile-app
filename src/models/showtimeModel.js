@@ -33,7 +33,7 @@ const layDanhSachSuatChieu = async ({ movieId, cinemaId, date, keyword }) => {
         JOIN Rooms r ON sh.room_id = r.room_id
         JOIN Cinemas c ON r.cinema_id = c.cinema_id
         WHERE 1 = 1
-          AND sh.start_time > NOW()
+          AND sh.start_time > DATE_ADD(NOW(), INTERVAL 7 HOUR)
     `;
     const params = [];
 
