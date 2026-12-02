@@ -30,6 +30,28 @@ const getShowtimes = async (req, res) => {
     }
 };
 
+// Lấy sơ đồ ghế theo showtimeId
+const getSeatsByShowtime = async (req, res) => {
+    try {
+        const { showtimeId } = req.params;
+        const ketQua = await showtimeService.laySoDoGhe(showtimeId);
+
+        res.status(200).json({
+            trangThai: "Thành công",
+            duLieu: ketQua
+        });
+    } catch (error) {
+        if (error.message === "ID suất chiếu không hợp lệ") {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === "Không tìm thấy suất chiếu này") {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
 module.exports = {
-    getShowtimes
+    getShowtimes,
+    getSeatsByShowtime
 };

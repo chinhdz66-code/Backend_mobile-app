@@ -83,6 +83,42 @@ const layLichChieu = async ({ movieId, cinemaId, date, keyword }) => {
     return Array.from(mapRap.values());
 };
 
+// Hàm lấy sơ đồ ghế của một suất chiếu
+const laySoDoGhe = async (showtimeId) => {
+    if (isNaN(showtimeId)) {
+        throw new Error("ID suất chiếu không hợp lệ");
+    }
+
+    const suatChieuRaw = await showtimeModel.layThongTinSuatChieu(showtimeId);
+    if (!suatChieuRaw) {
+        throw new Error("Không tìm thấy suất chiếu này");
+    }
+
+    const suatChieu = {
+        ...suatChieuRaw,
+        base_price: Number(suatChieuRaw.base_price),
+        member_price: Number(suatChieuRaw.member_price)
+    };
+
+    const danhSachGheRaw = await showtimeModel.laySoDoGheTheoSuatChieu(showtimeId);
+    const danhSachGhe = danhSachGheRaw.map((ghe) => ({
+        seat_id: ghe.seat_id,
+        seat_name: ghe.seat_name,
+        type: ghe.type,
+        is_booked: Boolean(ghe.is_booked)
+    }));
+
+    const availableSeats = danhSachGhe.filter((ghe) => !ghe.is_booked).length;
+
+    return {
+        showtime: suatChieu,
+        total_seats: danhSachGhe.length,
+        available_seats: availableSeats,
+        seats: danhSachGhe
+    };
+};
+
 module.exports = {
-    layLichChieu
+    layLichChieu,
+    laySoDoGhe
 };
