@@ -56,6 +56,9 @@ const showtimeRoutes = require('./routes/showtimeRoutes');
 // Nạp bản đồ phân luồng của khu vực Snacks
 const snackRoutes = require('./routes/snackRoutes');
 
+// Nạp bản đồ phân luồng của khu vực Promotions
+const promotionRoutes = require('./routes/promotionRoutes');
+
 // Định tuyến tổng: Mọi luồng đi vào /api/users đều phải chạy qua userRoutes
 app.use('/api/users', userRoutes);
 
@@ -73,6 +76,9 @@ app.use('/api/showtimes', showtimeRoutes);
 
 // Định tuyến tổng: Mọi luồng đi vào /api/snacks đều phải chạy qua snackRoutes
 app.use('/api/snacks', snackRoutes);
+
+// Định tuyến tổng: Mọi luồng đi vào /api/promotions đều phải chạy qua promotionRoutes
+app.use('/api/promotions', promotionRoutes);
 
 // Cho sever chạy và bắt đầu lắng nghe các request từ client
 app.listen(PORT, '0.0.0.0', () => {
