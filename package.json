@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/chinhdz66-code/Backend_mobile-app#readme",
   "dependencies": {
+    "@payos/node": "^2.0.6",
     "bcrypt": "^6.0.0",
     "body-parser": "^2.4.0",
     "cors": "^2.8.6",
