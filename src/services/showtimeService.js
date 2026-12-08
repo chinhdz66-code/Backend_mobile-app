@@ -83,7 +83,7 @@ const layLichChieu = async ({ movieId, cinemaId, date, keyword }) => {
     return Array.from(mapRap.values());
 };
 
-// Hàm lấy sơ đồ ghế của một suất chiếu
+// Hàm lấy sơ đồ ghế của một suất chiếu (kèm giá từng ghế theo member_price + phụ thu sweetbox 20k)
 const laySoDoGhe = async (showtimeId) => {
     if (isNaN(showtimeId)) {
         throw new Error("ID suất chiếu không hợp lệ");
@@ -101,12 +101,19 @@ const laySoDoGhe = async (showtimeId) => {
     };
 
     const danhSachGheRaw = await showtimeModel.laySoDoGheTheoSuatChieu(showtimeId);
-    const danhSachGhe = danhSachGheRaw.map((ghe) => ({
-        seat_id: ghe.seat_id,
-        seat_name: ghe.seat_name,
-        type: ghe.type,
-        is_booked: Boolean(ghe.is_booked)
-    }));
+    const danhSachGhe = danhSachGheRaw.map((ghe) => {
+        const giaGhe = ghe.type === 'sweetbox'
+            ? suatChieu.member_price + 20000
+            : suatChieu.member_price;
+
+        return {
+            seat_id: ghe.seat_id,
+            seat_name: ghe.seat_name,
+            type: ghe.type,
+            price: giaGhe,
+            is_booked: Boolean(ghe.is_booked)
+        };
+    });
 
     const availableSeats = danhSachGhe.filter((ghe) => !ghe.is_booked).length;
 
