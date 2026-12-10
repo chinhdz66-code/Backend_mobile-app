@@ -10,6 +10,32 @@ const payOS = new PayOS({
     checksumKey: process.env.PAYOS_CHECKSUM_KEY
 });
 
+// Đăng ký URL nhận Webhook với PayOS.
+// - Chỉ cần chạy 1 lần: PayOS lưu URL lại phía họ, gọi lại nhiều lần vẫn an toàn (idempotent).
+// - PayOS sẽ gửi thử 1 request tới URL này; nếu backend trả về 200 thì URL mới được lưu.
+//   Từ đó mỗi khi khách chuyển khoản thành công, PayOS tự gọi vào URL này để báo "đã thanh toán".
+// - LƯU Ý: URL phải là địa chỉ PUBLIC của server (domain VPS), KHÔNG dùng localhost/127.0.0.1,
+//   vì PayOS chạy trên Internet nên không thể gọi vào máy cá nhân của bạn.
+const dangKyWebhookPayOS = async () => {
+    // Ưu tiên biến môi trường PAYOS_WEBHOOK_URL, nếu không có thì dùng domain VPS mặc định
+    const webhookUrl = process.env.PAYOS_WEBHOOK_URL
+        || 'https://api-mobile.chausu.name.vn/api/bookings/webhook';
+
+    // Chặn trường hợp vô tình đăng ký localhost (sẽ làm PayOS không bao giờ gọi được)
+    if (/localhost|127\.0\.0\.1/.test(webhookUrl)) {
+        console.warn('[PAYOS] Bỏ qua đăng ký webhook vì URL đang là localhost:', webhookUrl);
+        return;
+    }
+
+    try {
+        await payOS.webhooks.confirm(webhookUrl);
+        console.log('[PAYOS] Đã đăng ký webhook URL thành công:', webhookUrl);
+    } catch (error) {
+        // Không throw để lỗi webhook không làm sập server khi khởi động
+        console.error('[PAYOS] Đăng ký webhook thất bại:', error.message);
+    }
+};
+
 // Công thức tính giá ghế (khớp 100% với showtimesService.js)
 const tinhGiaGhe = (seatType, memberPrice) => {
     const giaCoBan = Number(memberPrice);
@@ -318,6 +344,7 @@ const quetNhaGheQuaHan = async () => {
 };
 
 module.exports = {
+    dangKyWebhookPayOS,
     taoDonDatVe,
     xuLyWebhookPayOS,
     huyDonDatVe,

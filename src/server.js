@@ -61,6 +61,12 @@ app.use('/api/bookings', bookingRoutes);
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Server đang chạy tại http://0.0.0.0:${PORT}`);
 
+    // Đăng ký webhook PayOS SAU KHI server đã lắng nghe request.
+    // Phải đặt trong callback này vì PayOS sẽ gọi thử vào URL ngay lập tức;
+    // nếu server chưa sẵn sàng thì bước kiểm tra URL sẽ thất bại.
+    // Hàm này tự bỏ qua khi chạy localhost, nên chạy local không ảnh hưởng gì.
+    bookingService.dangKyWebhookPayOS();
+
     // Bật bộ quét ngầm tự động nhả ghế cho các đơn pending quá 10 phút (chạy mỗi 60 giây)
     setInterval(async () => {
         try {
