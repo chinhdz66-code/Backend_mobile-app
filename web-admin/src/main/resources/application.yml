@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: cqs-admin
+  config:
+    # Cho phép nạp biến môi trường từ file .env (định dạng KEY=VALUE)
+    import: optional:file:.env[.properties]
+  thymeleaf:
+    cache: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+backend:
+  base-url: ${BACKEND_BASE_URL:https://api-mobile.chausu.name.vn}
+
+logging:
+  level:
+    vn.cqs.admin: INFO

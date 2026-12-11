@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Quản lý Phim', 'Danh sách phim đồng bộ từ Backend API', 'movies', ~{::content})}">
+<body>
+<div th:fragment="content" class="space-y-5">
+
+    <div th:if="${success}" class="text-xs px-4 py-3 rounded-lg" style="background:#F0FDF4;border:1px solid #BBF7D0;color:#166534" th:text="${success}"></div>
+    <div th:if="${error}" class="text-xs px-4 py-3 rounded-lg" style="background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C" th:text="${error}"></div>
+
+    <div class="grid grid-cols-3 gap-4">
+        <div class="card px-5 py-4 text-center">
+            <p class="text-2xl font-black" style="color:#1A0A0A" th:text="${totalMovies}">0</p>
+            <p class="text-xs font-semibold mt-0.5" style="color:#9A6060">Tổng số phim</p>
+        </div>
+        <div class="card px-5 py-4 text-center">
+            <p class="text-2xl font-black" style="color:#C8102E" th:text="${nowShowing}">0</p>
+            <p class="text-xs font-semibold mt-0.5" style="color:#9A6060">🔴 Đang chiếu</p>
+        </div>
+        <div class="card px-5 py-4 text-center">
+            <p class="text-2xl font-black" style="color:#1D4ED8" th:text="${comingSoon}">0</p>
+            <p class="text-xs font-semibold mt-0.5" style="color:#9A6060">🔵 Sắp chiếu</p>
+        </div>
+    </div>
+
+    <form th:action="@{/movies}" method="get" class="flex flex-wrap items-center gap-3">
+        <div class="relative flex-1 min-w-[200px] max-w-sm">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2" style="width:14px;height:14px;color:#B8A0A0"></i>
+            <input name="q" th:value="${q}" placeholder="Tìm theo tên phim..." class="input pl-9" style="background:#fff">
+        </div>
+        <select name="status" onchange="this.form.submit()" class="input" style="width:auto;background:#fff">
+            <option value="" th:selected="${statusFilter == ''}">Tất cả trạng thái</option>
+            <option value="now_showing" th:selected="${statusFilter == 'now_showing'}">🔴 Đang chiếu</option>
+            <option value="coming_soon" th:selected="${statusFilter == 'coming_soon'}">🔵 Sắp chiếu</option>
+        </select>
+        <button type="submit" class="px-4 py-2.5 rounded-xl border text-sm font-semibold" style="border-color:#E8DCDC;color:#5A3A3A;background:#fff">Tìm</button>
+    </form>
+
+    <div class="card">
+        <div class="overflow-x-auto">
+            <table class="cqs-table">
+                <thead>
+                <tr>
+                    <th>Poster</th>
+                    <th>Tên phim</th>
+                    <th>Thể loại</th>
+                    <th class="text-center">T.lượng</th>
+                    <th>Khởi chiếu</th>
+                    <th class="text-center">Trạng thái</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(movies)}">
+                    <td colspan="6" class="text-center py-16">
+                        <i data-lucide="film" style="width:40px;height:40px;color:#E8DCDC;margin:0 auto 12px"></i>
+                        <p class="font-semibold text-sm" style="color:#B8A0A0">Không tìm thấy phim nào</p>
+                    </td>
+                </tr>
+                <tr th:each="m : ${movies}">
+                    <td>
+                        <img th:if="${m.posterUrl}" th:src="${m.posterUrl}" th:alt="${m.title}"
+                             class="w-10 h-14 object-cover rounded-lg shadow-md">
+                        <div th:unless="${m.posterUrl}" class="w-10 h-14 rounded-lg flex items-center justify-center"
+                             style="background:#FFF5F5;border:1px solid #FECACA">
+                            <i data-lucide="film" style="width:16px;height:16px;color:#D4A0A8"></i>
+                        </div>
+                    </td>
+                    <td class="max-w-[240px]">
+                        <p class="font-bold truncate" style="color:#1A0A0A" th:text="${m.title}">Phim</p>
+                        <a th:if="${m.trailerUrl}" th:href="${m.trailerUrl}" target="_blank" rel="noreferrer"
+                           class="text-xs flex items-center gap-1 mt-0.5 hover:underline" style="color:#C8102E">
+                            <i data-lucide="external-link" style="width:10px;height:10px"></i> Xem trailer
+                        </a>
+                        <p class="text-[11px] mt-0.5" style="color:#9A6060"
+                           th:if="${m.director != null and !m.director.isBlank()}"
+                           th:text="'ĐD: ' + ${m.director}"></p>
+                    </td>
+                    <td style="color:#5A3A3A" th:text="${m.genre ?: '—'}">—</td>
+                    <td class="text-center font-semibold" style="color:#5A3A3A"
+                        th:text="${m.durationMinutes != null ? m.durationMinutes + ' phút' : '—'}">—</td>
+                    <td style="color:#5A3A3A;white-space:nowrap" th:text="${@fmt.date(m.releaseDate)}">—</td>
+                    <td class="text-center">
+                        <span class="badge"
+                              th:classappend="${m.status == 'now_showing'} ? 'badge-showing' : 'badge-soon'"
+                              th:text="${m.status == 'now_showing'} ? '🔴 Đang chiếu' : '🔵 Sắp chiếu'">🔵 Sắp chiếu</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex items-center justify-between px-5 py-3" style="border-top:1px solid #FFF0F0;background:#FFFAFA">
+            <p class="text-xs font-medium" style="color:#9A6060">
+                Hiển thị <span th:text="${pageFrom}">0</span>–<span th:text="${pageTo}">0</span> / <span th:text="${filteredCount}">0</span> phim
+            </p>
+            <div class="flex items-center gap-1">
+                <a th:href="@{/movies(page=${page - 1}, q=${q}, status=${statusFilter})}"
+                   th:classappend="${page == 1} ? ' opacity-30 pointer-events-none' : ''"
+                   class="p-1.5 rounded-lg border transition" style="border-color:#E8DCDC;color:#5A3A3A">
+                    <i data-lucide="chevron-left" style="width:15px;height:15px"></i>
+                </a>
+                <a th:each="i : ${#numbers.sequence(1, totalPages)}"
+                   th:href="@{/movies(page=${i}, q=${q}, status=${statusFilter})}"
+                   class="w-7 h-7 flex items-center justify-center text-xs rounded-lg border font-bold transition"
+                   th:style="${page == i} ? 'background:#C8102E;border-color:#C8102E;color:#fff' : 'border-color:#E8DCDC;color:#5A3A3A;background:#fff'"
+                   th:text="${i}">1</a>
+                <a th:href="@{/movies(page=${page + 1}, q=${q}, status=${statusFilter})}"
+                   th:classappend="${page == totalPages} ? ' opacity-30 pointer-events-none' : ''"
+                   class="p-1.5 rounded-lg border transition" style="border-color:#E8DCDC;color:#5A3A3A">
+                    <i data-lucide="chevron-right" style="width:15px;height:15px"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

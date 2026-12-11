@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, subtitle, active, content)">
+<head th:replace="~{fragments/head :: head(${title})}"></head>
+<body style="margin:0">
+<div class="flex h-screen overflow-hidden" style="background:var(--bg)">
+    <aside th:replace="~{fragments/sidebar :: sidebar(${active})}"></aside>
+
+    <div class="flex flex-col flex-1 overflow-hidden">
+        <header th:replace="~{fragments/header :: header(${title}, ${subtitle})}"></header>
+
+        <main class="app-main">
+            <div class="app-content">
+                <th:block th:insert="${content}"></th:block>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

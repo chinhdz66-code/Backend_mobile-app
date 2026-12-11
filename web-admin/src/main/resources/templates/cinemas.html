@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Rạp & Phòng chiếu', 'Quản lý cụm rạp, phòng và sơ đồ ghế', 'cinemas', ~{::content})}">
+<body>
+<div th:fragment="content" class="space-y-5">
+    <div class="card px-6 py-5 flex items-center gap-4" style="background:linear-gradient(135deg,#1A0A0A,#3D0A14);border:none">
+        <i data-lucide="building-2" style="width:32px;height:32px;color:#C8102E"></i>
+        <div>
+            <h2 class="text-lg font-black text-white">Rạp &amp; Phòng chiếu</h2>
+            <p class="text-xs" style="color:#D4A0A8">Trang này đang được phát triển</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card p-6 text-center">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style="background:#C8102E18">
+                <i data-lucide="building-2" style="width:22px;height:22px;color:#C8102E"></i>
+            </div>
+            <p class="font-bold text-sm mb-1" style="color:#1A0A0A">Cụm rạp</p>
+            <p class="text-xs" style="color:#9A6060">Thêm/sửa/xóa cụm rạp CQS Cinema theo thành phố</p>
+        </div>
+        <div class="card p-6 text-center">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style="background:#7C3AED18">
+                <i data-lucide="rows-3" style="width:22px;height:22px;color:#7C3AED"></i>
+            </div>
+            <p class="font-bold text-sm mb-1" style="color:#1A0A0A">Phòng chiếu</p>
+            <p class="text-xs" style="color:#9A6060">Quản lý phòng 2D, 3D, IMAX của từng rạp</p>
+        </div>
+        <div class="card p-6 text-center">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style="background:#05966918">
+                <i data-lucide="armchair" style="width:22px;height:22px;color:#059669"></i>
+            </div>
+            <p class="font-bold text-sm mb-1" style="color:#1A0A0A">Sơ đồ ghế</p>
+            <p class="text-xs" style="color:#9A6060">Xem trực quan ma trận ghế Thường / VIP / Sweetbox</p>
+        </div>
+    </div>
+
+    <div class="card px-6 py-10 text-center">
+        <i data-lucide="building-2" style="width:48px;height:48px;color:#E8DCDC;margin:0 auto 12px"></i>
+        <p class="font-black text-sm" style="color:#B8A0A0">Đang phát triển — Coming soon</p>
+        <p class="text-xs mt-1" style="color:#D4C0C0">Chức năng sẽ sớm được cập nhật</p>
+    </div>
+</div>
+</body>
+</html>

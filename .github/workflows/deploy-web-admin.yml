@@ -1,0 +1,174 @@
+name: CI/CD Web Admin Deployment Pipeline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'web-admin/**'
+      - '.github/workflows/deploy-web-admin.yml'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # =====================================
+  # CI: Integration and Test
+  # =====================================
+  ci-test:
+    name: Web Admin Integration & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: web-admin/pom.xml
+
+      - name: Run Maven tests
+        working-directory: web-admin
+        run: mvn -B clean verify
+
+  # =====================================
+  # Build and Push Docker Image
+  # =====================================
+  build-and-push:
+    name: Build & Push Web Admin Image
+    needs: ci-test
+    runs-on: ubuntu-latest
+
+    outputs:
+      image_tag: ${{ steps.vars.outputs.sha_short }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Extract Short Commit Hash
+        id: vars
+        run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./web-admin
+          push: true
+          platforms: linux/amd64
+          tags: ${{ secrets.DOCKER_USERNAME }}/web-admin-mobile:${{ steps.vars.outputs.sha_short }}
+
+  # =====================================
+  # CD: Deploy to OpenStack
+  # =====================================
+  deploy:
+    name: Deploy Web Admin to OpenStack
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Install cloudflared
+        run: |
+          sudo curl -fsSL \
+            -o /usr/local/bin/cloudflared \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+
+          sudo chmod +x /usr/local/bin/cloudflared
+
+      - name: SSH via Cloudflare Tunnel and Deploy
+        env:
+          NEW_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          DOCKER_USER: ${{ secrets.DOCKER_USERNAME }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+          CF_CLIENT_ID: ${{ secrets.CF_CLIENT_ID }}
+          CF_CLIENT_SECRET: ${{ secrets.CF_CLIENT_SECRET }}
+
+        run: |
+          set -euo pipefail
+
+          # 1. Prepare SSH
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+          # 2. Configure Cloudflare SSH
+          cat > ~/.ssh/config <<EOF
+          Host $SERVER_HOST
+            User $SERVER_USER
+            IdentityFile ~/.ssh/id_rsa
+            ProxyCommand /usr/local/bin/cloudflared access ssh --hostname %h --id $CF_CLIENT_ID --secret $CF_CLIENT_SECRET
+            StrictHostKeyChecking yes
+          EOF
+
+          # 3. Connect to OpenStack
+          ssh "$SERVER_HOST" bash -s -- "$NEW_TAG" "$DOCKER_USER" <<'EOF_SSH'
+
+          set -euo pipefail
+
+          NEW_TAG="$1"
+          DOCKER_USER="$2"
+
+          cd /home/ubuntu/Backend_mobile-app
+
+          # 4. Prevent concurrent deployment
+          exec 9>"$HOME/.mobile-deploy.lock"
+          flock -x 9
+
+          # 5. Synchronize source code
+          git fetch origin main
+          git reset --hard origin/main
+
+          # 6. Pull new Web Admin image
+          docker pull "$DOCKER_USER/web-admin-mobile:$NEW_TAG"
+
+          # 7. Update Admin image tag
+          test -f .env
+
+          if grep -q '^ADMIN_IMAGE_TAG=' .env; then
+            sed -i "s/^ADMIN_IMAGE_TAG=.*/ADMIN_IMAGE_TAG=$NEW_TAG/" .env
+          else
+            printf '\nADMIN_IMAGE_TAG=%s\n' "$NEW_TAG" >> .env
+          fi
+
+          # 8. Validate Docker Compose
+          docker compose config --quiet
+
+          # 9. Deploy Web Admin only
+          docker compose up -d --no-deps web-admin
+
+          # 10. Validate NGINX configuration
+          docker exec nginx-proxy nginx -t
+
+          # 11. Reload NGINX
+          docker exec nginx-proxy nginx -s reload
+
+          # 12. Check deployment status
+          docker compose ps
+
+          echo "Web Admin deployed successfully: $NEW_TAG"
+
+          EOF_SSH
