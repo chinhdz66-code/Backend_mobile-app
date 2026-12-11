@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Suất chiếu', 'Lên lịch chiếu phim theo ngày', 'showtimes', ~{::content})}">
+<body>
+<div th:fragment="content" class="space-y-5">
+    <div class="card px-6 py-5 flex items-center gap-4" style="background:linear-gradient(135deg,#1A0A0A,#3D0A14);border:none">
+        <i data-lucide="clock" style="width:32px;height:32px;color:#C8102E"></i>
+        <div>
+            <h2 class="text-lg font-black text-white">Quản lý Suất chiếu</h2>
+            <p class="text-xs" style="color:#D4A0A8">Trang này đang được phát triển</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="card p-6">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#C8102E18">
+                    <i data-lucide="calendar-days" style="width:18px;height:18px;color:#C8102E"></i>
+                </div>
+                <p class="font-bold text-sm" style="color:#1A0A0A">Lịch chiếu theo ngày</p>
+            </div>
+            <p class="text-xs" style="color:#9A6060">Lọc suất chiếu theo rạp và ngày cụ thể</p>
+        </div>
+        <div class="card p-6">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#7C3AED18">
+                    <i data-lucide="plus" style="width:18px;height:18px;color:#7C3AED"></i>
+                </div>
+                <p class="font-bold text-sm" style="color:#1A0A0A">Tạo suất chiếu</p>
+            </div>
+            <p class="text-xs" style="color:#9A6060">Chọn Phim → Rạp → Phòng → Thời gian → Giá vé</p>
+        </div>
+    </div>
+
+    <div class="card px-6 py-10 text-center">
+        <i data-lucide="clock" style="width:48px;height:48px;color:#E8DCDC;margin:0 auto 12px"></i>
+        <p class="font-black text-sm" style="color:#B8A0A0">Đang phát triển — Coming soon</p>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="sidebar(active)" id="cqsSidebar" class="sidebar">
+
+    <div class="sidebar-brand">
+        <div class="sidebar-logo">
+            <img th:src="@{/cqs-logo.jpg}" alt="CQS Cinema">
+        </div>
+        <div class="sidebar-wordmark" data-label>
+            <p class="name">CQS Cinema</p>
+            <p class="role">Admin</p>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <p class="nav-label" data-label>Menu</p>
+
+        <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? ' active' : ''" class="sidebar-link">
+            <i data-lucide="layout-dashboard" class="nav-ico"></i>
+            <span data-label>Dashboard</span>
+        </a>
+
+        <a th:href="@{/movies}" th:classappend="${active == 'movies'} ? ' active' : ''" class="sidebar-link">
+            <i data-lucide="film" class="nav-ico"></i>
+            <span data-label>Phim</span>
+        </a>
+
+        <a th:href="@{/cinemas}" th:classappend="${active == 'cinemas'} ? ' active' : ''" class="sidebar-link">
+            <i data-lucide="building-2" class="nav-ico"></i>
+            <span data-label>Rạp &amp; phòng chiếu</span>
+        </a>
+
+        <a th:href="@{/showtimes}" th:classappend="${active == 'showtimes'} ? ' active' : ''" class="sidebar-link">
+            <i data-lucide="clock" class="nav-ico"></i>
+            <span data-label>Suất chiếu</span>
+        </a>
+
+        <a th:href="@{/bookings}" th:classappend="${active == 'bookings'} ? ' active' : ''" class="sidebar-link">
+            <i data-lucide="ticket" class="nav-ico"></i>
+            <span data-label>Đơn đặt vé</span>
+        </a>
+
+        <a th:href="@{/snacks-promotions}" th:classappend="${active == 'snacks-promotions'} ? ' active' : ''" class="sidebar-link">
+            <i data-lucide="utensils-crossed" class="nav-ico"></i>
+            <span data-label>Bắp nước &amp; khuyến mãi</span>
+        </a>
+
+        <a th:href="@{/users-reviews}" th:classappend="${active == 'users-reviews'} ? ' active' : ''" class="sidebar-link">
+            <i data-lucide="users" class="nav-ico"></i>
+            <span data-label>Người dùng &amp; đánh giá</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <p class="sidebar-version mono" data-label>v1.0</p>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="sidebar-link danger">
+                <i data-lucide="log-out" class="nav-ico"></i>
+                <span data-label>Đăng xuất</span>
+            </button>
+        </form>
+    </div>
+</aside>
+</body>
+</html>

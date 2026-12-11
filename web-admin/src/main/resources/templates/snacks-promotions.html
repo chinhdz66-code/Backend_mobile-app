@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Bắp nước & Khuyến mãi', 'Quản lý combo và mã giảm giá', 'snacks-promotions', ~{::content})}">
+<body>
+<div th:fragment="content" class="space-y-5">
+    <div class="card px-6 py-5 flex items-center gap-4" style="background:linear-gradient(135deg,#1A0A0A,#3D0A14);border:none">
+        <i data-lucide="utensils-crossed" style="width:32px;height:32px;color:#C8102E"></i>
+        <div>
+            <h2 class="text-lg font-black text-white">Bắp nước &amp; Khuyến mãi</h2>
+            <p class="text-xs" style="color:#D4A0A8">Trang này đang được phát triển</p>
+        </div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="flex" style="border-bottom:2px solid #FFF0F0">
+            <button type="button" class="flex-1 py-3 text-sm font-bold transition"
+                    style="color:#C8102E;border-bottom:2px solid #C8102E;margin-bottom:-2px">🍿 Combo Bắp nước</button>
+            <button type="button" class="flex-1 py-3 text-sm font-bold transition" style="color:#9A6060">🏷️ Mã giảm giá</button>
+        </div>
+        <div class="px-6 py-10 text-center">
+            <i data-lucide="utensils-crossed" style="width:40px;height:40px;color:#E8DCDC;margin:0 auto 12px"></i>
+            <p class="font-black text-sm" style="color:#B8A0A0">Đang phát triển — Coming soon</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

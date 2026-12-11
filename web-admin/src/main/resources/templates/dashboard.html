@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Dashboard', 'Đồng bộ từ CQS', 'dashboard', ~{::content})}">
+<body>
+<div th:fragment="content" class="space-y-4">
+
+    <section class="page-intro">
+        <div class="intro-top">
+            <div class="min-w-0">
+                <p class="eyebrow">Tổng quan</p>
+                <h2 class="intro-title">Hôm nay tại CQS Cinema</h2>
+            </div>
+            <div class="intro-actions">
+                <a th:href="@{/dashboard}" class="btn-quiet">
+                    <i data-lucide="refresh-cw" style="width:16px;height:16px"></i>
+                    Làm mới
+                </a>
+            </div>
+        </div>
+        <div class="intro-perf">
+            <span class="intro-live mono">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span th:text="${stats.nowShowing}">12</span> phim đang chiếu
+            </span>
+            <span class="intro-date mono"
+                  th:text="${#dates.format(#dates.createNow(), 'dd/MM/yyyy')}">08/12/2026</span>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <article class="stat">
+            <p class="stat-label">Tổng số phim</p>
+            <p class="stat-value mono" th:text="${#numbers.formatInteger(stats.totalMovies, 1, 'POINT')}">128</p>
+            <p class="stat-meta">Trong hệ thống</p>
+        </article>
+
+        <article class="stat">
+            <p class="stat-label">Phim đang chiếu</p>
+            <p class="stat-value mono" th:text="${#numbers.formatInteger(stats.nowShowing, 1, 'POINT')}">12</p>
+            <p class="stat-meta">Trên toàn hệ thống</p>
+        </article>
+
+        <article class="stat">
+            <p class="stat-label">Người dùng</p>
+            <p class="stat-value mono" th:text="${#numbers.formatInteger(stats.totalUsers, 1, 'POINT')}">4.862</p>
+            <p class="stat-meta">Tài khoản đã đăng ký</p>
+        </article>
+
+        <article class="stat">
+            <p class="stat-label">Đánh giá</p>
+            <p class="stat-value mono" th:text="${#numbers.formatInteger(stats.totalReviews, 1, 'POINT')}">1.340</p>
+            <p class="stat-meta">
+                Trung bình
+                <span class="mono" th:text="${#strings.replace(#numbers.formatDecimal(stats.avgRating, 1, 1), '.', ',')}">4,3</span>
+                / 5
+            </p>
+        </article>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <section class="panel panel-chart xl:col-span-2">
+            <div class="panel-head chart-head">
+                <div>
+                    <h3 class="panel-title">Doanh thu theo phim</h3>
+                    <p class="panel-sub" th:text="${period == 'month' ? 'Doanh thu từng phim trong tháng' : 'Doanh thu từng phim trong ngày'}">Doanh thu từng phim trong ngày</p>
+                </div>
+                <div class="chart-controls">
+                    <div class="seg" role="group" aria-label="Khoảng thời gian">
+                        <a class="seg-item" th:classappend="${period == 'day' ? ' active' : ''}"
+                           th:href="@{/dashboard(period='day', date=${dayParam})}">Ngày</a>
+                        <a class="seg-item" th:classappend="${period == 'month' ? ' active' : ''}"
+                           th:href="@{/dashboard(period='month', date=${monthParam})}">Tháng</a>
+                    </div>
+                    <form method="get" th:action="@{/dashboard}" class="chart-date">
+                        <input type="hidden" name="period" th:value="${period}">
+                        <input th:if="${period == 'day'}" type="date" name="date"
+                               th:value="${dayParam}" aria-label="Chọn ngày" onchange="this.form.submit()">
+                        <input th:if="${period == 'month'}" type="month" name="date"
+                               th:value="${monthParam}" aria-label="Chọn tháng" onchange="this.form.submit()">
+                    </form>
+                </div>
+            </div>
+
+            <div class="revenue-summary">
+                <p class="revenue-label">Tổng doanh thu</p>
+                <p class="revenue-total mono" th:text="${@fmt.vnd(stats.revenue.total)}">0 ₫</p>
+                <p class="revenue-period" th:text="${periodLabel}">08/12/2026</p>
+            </div>
+
+            <div class="bar-chart" th:if="${stats.revenue.hasData}">
+                <div class="bar-row" th:each="r, rStat : ${stats.revenue.rows}">
+                    <span class="bar-name" th:text="${r.title}" th:title="${r.title}">Phim</span>
+                    <span class="bar-track">
+                        <span class="bar-fill" th:classappend="${rStat.first ? ' top' : ''}"
+                              th:style="|width: ${r.percent}%|"></span>
+                    </span>
+                    <span class="bar-value mono" th:text="${@fmt.vnd(r.revenue)}">0 ₫</span>
+                </div>
+            </div>
+
+            <div class="empty-state" th:unless="${stats.revenue.hasData}">
+                <i data-lucide="bar-chart-3"></i>
+                <span>Chưa có doanh thu trong kỳ</span>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <h3 class="panel-title">Phim có nhiều đánh giá</h3>
+                    <p class="panel-sub">Sắp theo số đánh giá</p>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(stats.topMovies)}" class="empty-state">
+                <i data-lucide="film"></i>
+                <span>Chưa có dữ liệu</span>
+            </div>
+
+            <ol th:unless="${#lists.isEmpty(stats.topMovies)}" class="top-list">
+                <li th:each="m, st : ${stats.topMovies}" class="top-item">
+                    <span class="rank mono" th:text="${#numbers.formatInteger(st.count, 2)}">01</span>
+
+                    <span class="poster" th:if="${m.poster}">
+                        <img th:src="${m.poster}" th:alt="'Poster ' + ${m.title}">
+                    </span>
+                    <span class="poster poster-empty" th:unless="${m.poster}" aria-hidden="true">
+                        <span class="poster-mark" th:text="${#strings.substring(#strings.isEmpty(m.title) ? '?' : m.title, 0, 1)}">C</span>
+                    </span>
+
+                    <div class="top-body">
+                        <p class="top-title" th:text="${m.title}">Phim</p>
+                        <p class="top-meta">
+                            <i data-lucide="star"></i>
+                            <span class="mono" th:text="${#strings.replace(#numbers.formatDecimal(m.rating, 1, 1), '.', ',')}">4,8</span>
+                            <span>/ 5 · <span class="mono" th:text="${m.reviewCount}">312</span> đánh giá</span>
+                        </p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+    </div>
+
+    <section class="card table-card">
+        <div class="panel-head">
+            <div>
+                <h3 class="panel-title">Đánh giá gần đây</h3>
+                <p class="panel-sub">Bình luận mới nhất từ người dùng</p>
+            </div>
+            <p class="panel-meta mono">
+                <span th:text="${#lists.size(stats.recentReviews)}">7</span> mới nhất
+            </p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="cqs-table">
+                <thead>
+                <tr>
+                    <th>Phim</th>
+                    <th>Khách hàng</th>
+                    <th>Số sao</th>
+                    <th>Nội dung</th>
+                    <th class="text-right">Thời gian</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(stats.recentReviews)}">
+                    <td colspan="5">
+                        <div class="empty-state">
+                            <i data-lucide="message-square"></i>
+                            <span>Chưa có đánh giá nào</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:each="r : ${stats.recentReviews}">
+                    <td class="cell-film truncate" th:text="${r.movie != null ? r.movie.title : '—'}">—</td>
+                    <td class="truncate" th:text="${r.user != null ? r.user.fullName : '—'}">—</td>
+                    <td>
+                        <span class="rating mono" th:if="${r.rating != null}">
+                            <i data-lucide="star"></i>
+                            <span th:text="${#strings.replace(#numbers.formatDecimal(r.rating, 1, 1), '.', ',')}">5,0</span>
+                            <span style="color:var(--ink-3)">/ 5</span>
+                        </span>
+                        <span th:if="${r.rating == null}" style="color:var(--ink-3)">—</span>
+                    </td>
+                    <td class="cell-comment truncate" th:text="${r.comment ?: '—'}">—</td>
+                    <td class="cell-time mono text-right" th:text="${@fmt.dateTime(r.createdAt)}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+</body>
+</html>

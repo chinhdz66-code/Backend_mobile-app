@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Đơn đặt vé', 'Theo dõi và đối soát thanh toán', 'bookings', ~{::content})}">
+<body>
+<div th:fragment="content" class="space-y-5">
+    <div class="card px-6 py-5 flex items-center gap-4" style="background:linear-gradient(135deg,#1A0A0A,#3D0A14);border:none">
+        <i data-lucide="ticket" style="width:32px;height:32px;color:#C8102E"></i>
+        <div>
+            <h2 class="text-lg font-black text-white">Đơn đặt vé &amp; Đối soát</h2>
+            <p class="text-xs" style="color:#D4A0A8">Trang này đang được phát triển</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card p-5">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#C8102E18">
+                    <i data-lucide="search" style="width:18px;height:18px;color:#C8102E"></i>
+                </div>
+                <p class="font-bold text-sm" style="color:#1A0A0A">Soát vé nhanh</p>
+            </div>
+            <p class="text-xs" style="color:#9A6060">Tìm theo mã booking_code tại quầy</p>
+        </div>
+        <div class="card p-5">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#05966918">
+                    <i data-lucide="check-circle" style="width:18px;height:18px;color:#059669"></i>
+                </div>
+                <p class="font-bold text-sm" style="color:#1A0A0A">Duyệt thanh toán</p>
+            </div>
+            <p class="text-xs" style="color:#9A6060">Xác nhận thủ công đơn pending</p>
+        </div>
+        <div class="card p-5">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#D9770618">
+                    <i data-lucide="x-circle" style="width:18px;height:18px;color:#D97706"></i>
+                </div>
+                <p class="font-bold text-sm" style="color:#1A0A0A">Lọc trạng thái</p>
+            </div>
+            <p class="text-xs" style="color:#9A6060">Paid / Pending / Cancelled</p>
+        </div>
+    </div>
+
+    <div class="card px-6 py-10 text-center">
+        <i data-lucide="ticket" style="width:48px;height:48px;color:#E8DCDC;margin:0 auto 12px"></i>
+        <p class="font-black text-sm" style="color:#B8A0A0">Đang phát triển — Coming soon</p>
+    </div>
+</div>
+</body>
+</html>
