@@ -343,6 +343,11 @@ const quetNhaGheQuaHan = async () => {
     return await bookingModel.nhaGheDonQuaHan();
 };
 
+// 8. Lấy tất cả đơn đặt vé cho web admin (filter trạng thái + phân trang)
+const layTatCaDonDatVe = async ({ status, page, limit }) => {
+    return await bookingModel.layTatCaDonDatVe({ status, page, limit });
+};
+
 // 7. Thống kê doanh thu theo từng phim cho trang quản trị
 const layDoanhThuTheoPhim = async ({ mode, date, month, year, monthNum, day }) => {
     const selectedMode = mode || 'day';
@@ -415,5 +420,6 @@ module.exports = {
     layVeCuaToi,
     layChiTietVe,
     quetNhaGheQuaHan,
+    layTatCaDonDatVe,
     layDoanhThuTheoPhim
 };

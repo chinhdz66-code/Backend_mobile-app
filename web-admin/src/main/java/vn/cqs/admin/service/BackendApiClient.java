@@ -9,6 +9,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import vn.cqs.admin.dto.ApiEnvelope;
 import vn.cqs.admin.dto.BookingDetailDto;
+import vn.cqs.admin.dto.BookingListResult;
 import vn.cqs.admin.dto.CinemaDto;
 import vn.cqs.admin.dto.CinemaShowtimeGroupDto;
 import vn.cqs.admin.dto.LoginResult;
@@ -252,6 +253,31 @@ public class BackendApiClient {
         return unwrapList(response);
     }
 
+    public List<PromotionDto> listAllPromotions(String token) {
+        ApiEnvelope<List<PromotionDto>> response = get("/api/promotions/all", token,
+                new ParameterizedTypeReference<ApiEnvelope<List<PromotionDto>>>() {
+                });
+        return unwrapList(response);
+    }
+
+    public PromotionDto createPromotion(Map<String, Object> payload, String token) {
+        ApiEnvelope<PromotionDto> response = post("/api/promotions", payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<PromotionDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public PromotionDto updatePromotion(long promotionId, Map<String, Object> payload, String token) {
+        ApiEnvelope<PromotionDto> response = put("/api/promotions/" + promotionId, payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<PromotionDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public void deletePromotion(long promotionId, String token) {
+        delete("/api/promotions/" + promotionId, token);
+    }
+
     public RevenueReportDto getRevenue(RevenueQuery query, String token) {
         StringBuilder uri = new StringBuilder("/api/bookings/revenue?mode=").append(encode(query.mode()));
         if (query.date() != null) {
@@ -307,10 +333,25 @@ public class BackendApiClient {
     }
 
     public List<Map<String, Object>> listBookings(String token) {
-        ApiEnvelope<Object> response = get("/api/bookings/all", token,
-                new ParameterizedTypeReference<ApiEnvelope<Object>>() {
+        BookingListResult res = listBookings(token, null, 1, 100);
+        return res == null || res.getBookings() == null ? List.of() : res.getBookings();
+    }
+
+    public BookingListResult listBookings(String token, String status, Integer page, Integer limit) {
+        StringBuilder uri = new StringBuilder("/api/bookings/all?");
+        if (status != null && !status.isBlank()) {
+            uri.append("status=").append(encode(status)).append("&");
+        }
+        if (page != null && page > 1) {
+            uri.append("page=").append(page).append("&");
+        }
+        if (limit != null && limit > 0) {
+            uri.append("limit=").append(limit).append("&");
+        }
+        ApiEnvelope<BookingListResult> response = get(uri.toString(), token,
+                new ParameterizedTypeReference<ApiEnvelope<BookingListResult>>() {
                 });
-        return normalizeBookings(response == null ? null : response.getDuLieu());
+        return response == null ? null : response.getDuLieu();
     }
 
     private <T> ApiEnvelope<T> get(String uri, String token,
@@ -321,6 +362,48 @@ public class BackendApiClient {
                 spec = spec.header("Authorization", "Bearer " + token);
             }
             return spec.retrieve().body(type);
+        } catch (RestClientResponseException ex) {
+            throw new BackendApiException(ex.getStatusCode().value(), extractMessage(ex));
+        }
+    }
+
+    private <T> ApiEnvelope<T> post(String uri, Object body, String token,
+                                    ParameterizedTypeReference<ApiEnvelope<T>> type) {
+        try {
+            RestClient.RequestBodySpec spec = backendRestClient.post()
+                    .uri(uri)
+                    .contentType(MediaType.APPLICATION_JSON);
+            if (token != null && !token.isBlank()) {
+                spec = spec.header("Authorization", "Bearer " + token);
+            }
+            return spec.body(body).retrieve().body(type);
+        } catch (RestClientResponseException ex) {
+            throw new BackendApiException(ex.getStatusCode().value(), extractMessage(ex));
+        }
+    }
+
+    private <T> ApiEnvelope<T> put(String uri, Object body, String token,
+                                   ParameterizedTypeReference<ApiEnvelope<T>> type) {
+        try {
+            RestClient.RequestBodySpec spec = backendRestClient.put()
+                    .uri(uri)
+                    .contentType(MediaType.APPLICATION_JSON);
+            if (token != null && !token.isBlank()) {
+                spec = spec.header("Authorization", "Bearer " + token);
+            }
+            return spec.body(body).retrieve().body(type);
+        } catch (RestClientResponseException ex) {
+            throw new BackendApiException(ex.getStatusCode().value(), extractMessage(ex));
+        }
+    }
+
+    private void delete(String uri, String token) {
+        try {
+            RestClient.RequestHeadersSpec<?> spec = backendRestClient.delete().uri(uri);
+            if (token != null && !token.isBlank()) {
+                spec = spec.header("Authorization", "Bearer " + token);
+            }
+            spec.retrieve().toBodilessEntity();
         } catch (RestClientResponseException ex) {
             throw new BackendApiException(ex.getStatusCode().value(), extractMessage(ex));
         }

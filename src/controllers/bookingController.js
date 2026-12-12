@@ -113,6 +113,21 @@ const cancelBooking = async (req, res) => {
     }
 };
 
+// Lấy tất cả đơn đặt vé (dành cho web admin, có filter trạng thái + phân trang)
+const getAllBookings = async (req, res) => {
+    try {
+        const { status, page, limit } = req.query;
+        const ketQua = await bookingService.layTatCaDonDatVe({ status, page, limit });
+
+        return res.status(200).json({
+            trangThai: "Thành công",
+            duLieu: ketQua
+        });
+    } catch (error) {
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
 // Thống kê doanh thu theo từng phim (dành cho web admin)
 const getRevenueByMovie = async (req, res) => {
     try {
@@ -152,5 +167,6 @@ module.exports = {
     getMyTickets,
     getBookingById,
     cancelBooking,
-    getRevenueByMovie
+    getRevenueByMovie,
+    getAllBookings
 };

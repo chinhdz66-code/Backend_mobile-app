@@ -24,4 +24,5 @@ public class PromotionDto {
     private BigDecimal minOrderValue;
     private String startDate;
     private String endDate;
+    private String status;
 }

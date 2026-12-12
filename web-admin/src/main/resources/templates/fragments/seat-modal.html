@@ -84,13 +84,65 @@
                     (showtime.start_time ? timeText(showtime.start_time) : '');
 
                 var grid = document.getElementById('seatGrid');
-                (data.seats || []).forEach(function (seat) {
-                    var booked = seat.is_booked || seat.booked;
-                    var el = document.createElement('div');
-                    el.className = 'seat ' + (seat.type === 'sweetbox' ? 'sweetbox' : 'normal') + (booked ? ' booked' : '');
-                    el.textContent = seat.seat_name || '';
-                    el.title = (seat.seat_name || '') + ' · ' + money(seat.price) + (booked ? ' · Đã đặt' : '');
-                    grid.appendChild(el);
+                grid.innerHTML = '';
+                grid.style.display = 'flex';
+                grid.style.flexDirection = 'column';
+                grid.style.gap = '8px';
+                grid.style.alignItems = 'center';
+
+                var seats = data.seats || [];
+                var rowsMap = {};
+                var rowOrder = [];
+
+                seats.forEach(function (seat) {
+                    var name = seat.seat_name || '';
+                    var match = name.match(/^([A-Za-zÀ-ỹ]+)/);
+                    var rowKey = match ? match[1].toUpperCase() : 'K';
+                    if (!rowsMap[rowKey]) {
+                        rowsMap[rowKey] = [];
+                        rowOrder.push(rowKey);
+                    }
+                    rowsMap[rowKey].push(seat);
+                });
+
+                rowOrder.sort();
+
+                rowOrder.forEach(function (rowKey) {
+                    var rowDiv = document.createElement('div');
+                    rowDiv.style.display = 'flex';
+                    rowDiv.style.alignItems = 'center';
+                    rowDiv.style.gap = '8px';
+
+                    var leftLabel = document.createElement('span');
+                    leftLabel.className = 'mono font-bold text-xs text-gray-500';
+                    leftLabel.style.width = '24px';
+                    leftLabel.style.textAlign = 'right';
+                    leftLabel.textContent = rowKey;
+                    rowDiv.appendChild(leftLabel);
+
+                    var seatsContainer = document.createElement('div');
+                    seatsContainer.style.display = 'flex';
+                    seatsContainer.style.gap = '6px';
+
+                    rowsMap[rowKey].forEach(function (seat) {
+                        var booked = seat.is_booked || seat.booked;
+                        var el = document.createElement('div');
+                        el.className = 'seat ' + (seat.type === 'sweetbox' ? 'sweetbox' : 'normal') + (booked ? ' booked' : '');
+                        el.textContent = seat.seat_name || '';
+                        el.title = (seat.seat_name || '') + ' · ' + money(seat.price) + (booked ? ' · Đã đặt' : '');
+                        seatsContainer.appendChild(el);
+                    });
+
+                    rowDiv.appendChild(seatsContainer);
+
+                    var rightLabel = document.createElement('span');
+                    rightLabel.className = 'mono font-bold text-xs text-gray-500';
+                    rightLabel.style.width = '24px';
+                    rightLabel.style.textAlign = 'left';
+                    rightLabel.textContent = rowKey;
+                    rowDiv.appendChild(rightLabel);
+
+                    grid.appendChild(rowDiv);
                 });
 
                 document.getElementById('seatSummary').textContent =

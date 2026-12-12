@@ -7,6 +7,7 @@ import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -29,6 +30,27 @@ public class FormatUtils {
         return nf.format(amount);
     }
 
+    public String vnd(Object amount) {
+        if (amount == null) {
+            return "0 ₫";
+        }
+        if (amount instanceof BigDecimal bd) {
+            return vnd(bd);
+        }
+        if (amount instanceof Number num) {
+            return vnd(new BigDecimal(num.toString()));
+        }
+        String str = amount.toString().trim();
+        if (str.isEmpty()) {
+            return "0 ₫";
+        }
+        try {
+            return vnd(new BigDecimal(str));
+        } catch (NumberFormatException ex) {
+            return str;
+        }
+    }
+
     public String date(LocalDate date) {
         return date == null ? "—" : date.format(DATE_FMT);
     }
@@ -43,6 +65,35 @@ public class FormatUtils {
 
     public String dateTime(Instant value) {
         return value == null ? "—" : dateTime(LocalDateTime.ofInstant(value, ZONE));
+    }
+
+    public String dateTime(Object value) {
+        if (value == null) {
+            return "—";
+        }
+        if (value instanceof Instant instant) {
+            return dateTime(instant);
+        }
+        if (value instanceof LocalDateTime ldt) {
+            return dateTime(ldt);
+        }
+        String str = value.toString().trim();
+        if (str.isEmpty()) {
+            return "—";
+        }
+        try {
+            return dateTime(Instant.parse(str));
+        } catch (Exception ignored) {
+        }
+        try {
+            return dateTime(OffsetDateTime.parse(str).toInstant());
+        } catch (Exception ignored) {
+        }
+        try {
+            return dateTime(LocalDateTime.parse(str));
+        } catch (Exception ignored) {
+        }
+        return str;
     }
 
     public String time(Instant value) {

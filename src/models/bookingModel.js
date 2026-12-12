@@ -246,6 +246,66 @@ const layDanhSachVeCuaUser = async (userId) => {
     return rows;
 };
 
+// Hàm lấy TOÀN BỘ đơn đặt vé (dành cho web admin, có filter trạng thái + phân trang)
+const layTatCaDonDatVe = async ({ status, page = 1, limit = 20 }) => {
+    const giaHan = Math.min(Math.max(Number(page) || 1, 1), 10000);
+    const gioiHan = Math.min(Math.max(Number(limit) || 20, 1), 100);
+    const offset = (giaHan - 1) * gioiHan;
+
+    const whereParts = [];
+    const params = [];
+    if (status && ['pending', 'paid', 'cancelled', 'expired'].includes(status)) {
+        whereParts.push('b.status = ?');
+        params.push(status);
+    }
+    const whereClause = whereParts.length > 0 ? 'WHERE ' + whereParts.join(' AND ') : '';
+
+    const queryCount = `SELECT COUNT(*) AS total FROM Bookings b ${whereClause}`;
+    const [countRows] = await pool.query(queryCount, params);
+    const total = Number(countRows[0].total);
+
+    const query = `
+        SELECT 
+            b.booking_id, b.user_id, b.order_code, b.original_price, b.discount_amount,
+            b.total_price, b.status, b.payment_method, b.qr_code, b.checkout_url,
+            b.expires_at, b.paid_at, b.created_at,
+            u.full_name, u.email, u.phone,
+            st.start_time,
+            m.movie_id, m.title AS movie_title, m.poster_url,
+            r.name AS room_name,
+            c.cinema_id, c.name AS cinema_name,
+            GROUP_CONCAT(s.seat_name ORDER BY s.seat_name SEPARATOR ', ') AS seat_names,
+            (SELECT SUM(bsn.quantity) FROM Booking_Snacks bsn WHERE bsn.booking_id = b.booking_id) AS snack_count
+        FROM Bookings b
+        JOIN Users u ON b.user_id = u.user_id
+        JOIN Showtimes st ON b.showtime_id = st.showtime_id
+        JOIN Movies m ON st.movie_id = m.movie_id
+        JOIN Rooms r ON st.room_id = r.room_id
+        JOIN Cinemas c ON r.cinema_id = c.cinema_id
+        LEFT JOIN Booking_Seats bs ON b.booking_id = bs.booking_id
+        LEFT JOIN Seats s ON bs.seat_id = s.seat_id
+        ${whereClause}
+        GROUP BY b.booking_id
+        ORDER BY b.created_at DESC
+        LIMIT ? OFFSET ?
+    `;
+    const [rows] = await pool.query(query, [...params, gioiHan, offset]);
+
+    return {
+        total,
+        page: giaHan,
+        limit: gioiHan,
+        total_pages: Math.max(Math.ceil(total / gioiHan), 1),
+        bookings: rows.map((don) => ({
+            ...don,
+            original_price: Number(don.original_price),
+            discount_amount: Number(don.discount_amount),
+            total_price: Number(don.total_price),
+            snack_count: Number(don.snack_count) || 0
+        }))
+    };
+};
+
 // Hàm thống kê doanh thu theo từng phim (chỉ tính đơn đã thanh toán)
 const thongKeDoanhThuTheoPhim = async ({ mode, date, month, year, monthNum, day }) => {
     // paid_at được lưu theo giờ VN (UTC+7); created_at là timestamp của DB nên quy đổi tương ứng
@@ -344,6 +404,7 @@ module.exports = {
     timDonTheoOrderCode,
     xacNhanThanhToanTheoOrderCode,
     layDanhSachVeCuaUser,
+    layTatCaDonDatVe,
     layChiTietVe,
     thongKeDoanhThuTheoPhim
 };
