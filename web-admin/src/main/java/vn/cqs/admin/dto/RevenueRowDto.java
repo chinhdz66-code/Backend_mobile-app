@@ -18,5 +18,6 @@ public class RevenueRowDto {
     private String movieTitle;
     private String posterUrl;
     private Long bookingCount;
+    private Long seatCount;
     private BigDecimal revenue;
 }

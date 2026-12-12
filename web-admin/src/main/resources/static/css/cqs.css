@@ -1014,6 +1014,43 @@ body {
   position: relative;
   height: 260px;
 }
+.occ-cinema-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.occ-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.occ-legend-swatch {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.occ-legend-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink);
+}
+.occ-legend-meta {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
 
 .occ-toolbar {
   display: flex;

@@ -274,10 +274,12 @@ const thongKeDoanhThuTheoPhim = async ({ mode, date, month, year, monthNum, day 
             m.title AS movie_title,
             m.poster_url,
             COUNT(DISTINCT b.booking_id) AS booking_count,
-            SUM(b.total_price) AS revenue
+            COUNT(bs.seat_id) AS seat_count,
+            SUM(bs.price_at_booking) AS revenue
         FROM Bookings b
         JOIN Showtimes st ON b.showtime_id = st.showtime_id
         JOIN Movies m ON st.movie_id = m.movie_id
+        JOIN Booking_Seats bs ON bs.booking_id = b.booking_id
         WHERE b.status = 'paid'
         ${condition}
         GROUP BY m.movie_id, m.title, m.poster_url

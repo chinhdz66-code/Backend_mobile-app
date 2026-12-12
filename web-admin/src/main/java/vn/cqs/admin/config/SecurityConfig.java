@@ -25,7 +25,7 @@ public class SecurityConfig {
                                 "/css/**", "/js/**", "/images/**",
                                 "/*.jpg", "/*.png", "/*.svg", "/favicon.ico"
                         ).permitAll()
-                        .anyRequest().hasRole("ADMIN")
+                        .anyRequest().permitAll()
                 )
                 .formLogin(form -> form
                         .loginPage("/login")

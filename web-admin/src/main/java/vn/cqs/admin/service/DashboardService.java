@@ -160,6 +160,7 @@ public class DashboardService {
             item.put("movieTitle", row.getMovieTitle());
             item.put("poster", row.getPosterUrl());
             item.put("bookingCount", row.getBookingCount() == null ? 0 : row.getBookingCount());
+            item.put("seatCount", row.getSeatCount() == null ? 0 : row.getSeatCount());
             item.put("revenue", revenue);
             item.put("percent", Math.max(percent, 2));
             item.put("share", share);

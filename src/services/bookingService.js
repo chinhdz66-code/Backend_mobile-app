@@ -394,6 +394,7 @@ const layDoanhThuTheoPhim = async ({ mode, date, month, year, monthNum, day }) =
         movie_title: row.movie_title,
         poster_url: row.poster_url,
         booking_count: Number(row.booking_count),
+        seat_count: Number(row.seat_count),
         revenue: Number(row.revenue)
     }));
     const total = normalizedRows.reduce((sum, row) => sum + row.revenue, 0);
