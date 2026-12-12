@@ -86,6 +86,117 @@ const layThongTinSuatChieu = async (showtimeId) => {
     return rows[0];
 };
 
+// Hàm thống kê tỷ lệ lấp đầy ghế theo rạp và từng suất chiếu
+const thongKeTyLeLapDay = async ({ mode, date, month, year, cinemaId }) => {
+    const bookedSeatsJoin = `
+        LEFT JOIN (
+            SELECT b.showtime_id, COUNT(*) AS booked_seats
+            FROM Booking_Seats bs
+            JOIN Bookings b ON bs.booking_id = b.booking_id
+            WHERE b.status IN ('pending', 'paid')
+            GROUP BY b.showtime_id
+        ) bs ON bs.showtime_id = sh.showtime_id
+    `;
+
+    let condition = '';
+    const params = [];
+
+    if (mode === 'day') {
+        condition = ' AND DATE(sh.start_time) = ?';
+        params.push(date);
+    } else if (mode === 'month') {
+        condition = " AND DATE_FORMAT(sh.start_time, '%Y-%m') = ?";
+        params.push(month);
+    } else if (mode === 'year') {
+        condition = ' AND YEAR(sh.start_time) = ?';
+        params.push(Number(year));
+    }
+
+    if (cinemaId) {
+        condition += ' AND c.cinema_id = ?';
+        params.push(Number(cinemaId));
+    }
+
+    const queryCinemas = `
+        SELECT
+            c.cinema_id,
+            c.name AS cinema_name,
+            COUNT(*) AS showtime_count,
+            SUM(r.capacity) AS total_seats,
+            SUM(COALESCE(bs.booked_seats, 0)) AS booked_seats
+        FROM Showtimes sh
+        JOIN Movies m ON sh.movie_id = m.movie_id
+        JOIN Rooms r ON sh.room_id = r.room_id
+        JOIN Cinemas c ON r.cinema_id = c.cinema_id
+        ${bookedSeatsJoin}
+        WHERE 1 = 1
+        ${condition}
+        GROUP BY c.cinema_id, c.name
+    `;
+
+    const queryShowtimes = `
+        SELECT
+            sh.showtime_id,
+            sh.movie_id,
+            m.title AS movie_title,
+            m.poster_url,
+            sh.start_time,
+            sh.end_time,
+            r.room_id,
+            r.name AS room_name,
+            r.capacity,
+            c.cinema_id,
+            c.name AS cinema_name,
+            COALESCE(bs.booked_seats, 0) AS booked_seats
+        FROM Showtimes sh
+        JOIN Movies m ON sh.movie_id = m.movie_id
+        JOIN Rooms r ON sh.room_id = r.room_id
+        JOIN Cinemas c ON r.cinema_id = c.cinema_id
+        ${bookedSeatsJoin}
+        WHERE 1 = 1
+        ${condition}
+        ORDER BY (COALESCE(bs.booked_seats, 0) / NULLIF(r.capacity, 0)) DESC, sh.start_time ASC
+        LIMIT 500
+    `;
+
+    const queryTimeSlots = `
+        SELECT
+            t.slot,
+            COUNT(*) AS showtime_count,
+            SUM(t.capacity) AS total_seats,
+            SUM(t.booked_seats) AS booked_seats
+        FROM (
+            SELECT
+                CASE
+                    WHEN HOUR(sh.start_time) BETWEEN 6 AND 10 THEN '09:00'
+                    WHEN HOUR(sh.start_time) BETWEEN 11 AND 13 THEN '12:00'
+                    WHEN HOUR(sh.start_time) BETWEEN 14 AND 16 THEN '15:00'
+                    WHEN HOUR(sh.start_time) BETWEEN 17 AND 19 THEN '18:00'
+                    WHEN HOUR(sh.start_time) BETWEEN 20 AND 23 THEN '21:00'
+                    WHEN HOUR(sh.start_time) BETWEEN 0 AND 5 THEN '21:00'
+                END AS slot,
+                r.capacity,
+                COALESCE(bs.booked_seats, 0) AS booked_seats
+            FROM Showtimes sh
+            JOIN Rooms r ON sh.room_id = r.room_id
+            JOIN Cinemas c ON r.cinema_id = c.cinema_id
+            ${bookedSeatsJoin}
+            WHERE 1 = 1
+            ${condition}
+        ) t
+        WHERE t.slot IS NOT NULL
+        GROUP BY t.slot
+    `;
+
+    const [[cinemas], [showtimes], [timeSlots]] = await Promise.all([
+        pool.query(queryCinemas, params),
+        pool.query(queryShowtimes, params),
+        pool.query(queryTimeSlots, params)
+    ]);
+
+    return { cinemas, showtimes, timeSlots };
+};
+
 // Hàm lấy sơ đồ ghế theo suất chiếu
 const laySoDoGheTheoSuatChieu = async (showtimeId) => {
     const query = `
@@ -116,5 +227,6 @@ const laySoDoGheTheoSuatChieu = async (showtimeId) => {
 module.exports = {
     layDanhSachSuatChieu,
     layThongTinSuatChieu,
-    laySoDoGheTheoSuatChieu
+    laySoDoGheTheoSuatChieu,
+    thongKeTyLeLapDay
 };

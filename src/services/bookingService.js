@@ -343,6 +343,69 @@ const quetNhaGheQuaHan = async () => {
     return await bookingModel.nhaGheDonQuaHan();
 };
 
+// 7. Thống kê doanh thu theo từng phim cho trang quản trị
+const layDoanhThuTheoPhim = async ({ mode, date, month, year, monthNum, day }) => {
+    const selectedMode = mode || 'day';
+    const allowedModes = ['day', 'month', 'year', 'day_month', 'full'];
+    if (!allowedModes.includes(selectedMode)) {
+        throw new Error('Chế độ thời gian không hợp lệ');
+    }
+
+    const query = { mode: selectedMode };
+    let label = '';
+
+    if (selectedMode === 'day' || selectedMode === 'full') {
+        if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            throw new Error('Ngày không hợp lệ (định dạng YYYY-MM-DD)');
+        }
+        query.date = date;
+        const [y, m, d] = date.split('-');
+        label = `${d}/${m}/${y}`;
+    } else if (selectedMode === 'month') {
+        if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+            throw new Error('Tháng không hợp lệ (định dạng YYYY-MM)');
+        }
+        query.month = month;
+        const [y, m] = month.split('-');
+        label = `Tháng ${m}/${y}`;
+    } else if (selectedMode === 'year') {
+        if (!year || !/^\d{4}$/.test(String(year))) {
+            throw new Error('Năm không hợp lệ (định dạng YYYY)');
+        }
+        query.year = Number(year);
+        label = `Năm ${year}`;
+    } else if (selectedMode === 'day_month') {
+        const m = Number(monthNum);
+        const d = Number(day);
+        if (!Number.isInteger(m) || m < 1 || m > 12) {
+            throw new Error('Tháng phải nằm trong khoảng 1 - 12');
+        }
+        if (!Number.isInteger(d) || d < 1 || d > 31) {
+            throw new Error('Ngày phải nằm trong khoảng 1 - 31');
+        }
+        query.monthNum = m;
+        query.day = d;
+        label = `Ngày ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')} (mọi năm)`;
+    }
+
+    const rows = await bookingModel.thongKeDoanhThuTheoPhim(query);
+    const normalizedRows = rows.map((row) => ({
+        movie_id: row.movie_id,
+        movie_title: row.movie_title,
+        poster_url: row.poster_url,
+        booking_count: Number(row.booking_count),
+        revenue: Number(row.revenue)
+    }));
+    const total = normalizedRows.reduce((sum, row) => sum + row.revenue, 0);
+
+    return {
+        mode: selectedMode,
+        label,
+        total,
+        rows: normalizedRows
+    };
+};
+
 module.exports = {
     dangKyWebhookPayOS,
     taoDonDatVe,
@@ -350,5 +413,6 @@ module.exports = {
     huyDonDatVe,
     layVeCuaToi,
     layChiTietVe,
-    quetNhaGheQuaHan
+    quetNhaGheQuaHan,
+    layDoanhThuTheoPhim
 };

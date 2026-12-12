@@ -14,6 +14,9 @@ router.post('/', authMiddleware.xacThucToken, bookingController.createBooking);
 // Lấy danh sách vé của tôi 
 router.get('/my-tickets', authMiddleware.xacThucToken, bookingController.getMyTickets);
 
+// Thống kê doanh thu theo phim (chỉ Admin)
+router.get('/revenue', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, bookingController.getRevenueByMovie);
+
 // Lấy chi tiết 1 vé / kiểm tra trạng thái thanh toán
 router.get('/:id', authMiddleware.xacThucToken, bookingController.getBookingById);
 

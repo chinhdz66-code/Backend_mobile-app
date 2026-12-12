@@ -30,6 +30,37 @@ const getShowtimes = async (req, res) => {
     }
 };
 
+// Thống kê tỷ lệ lấp đầy ghế theo rạp + từng suất chiếu (chỉ Admin)
+const getOccupancy = async (req, res) => {
+    try {
+        const { mode, date, month, year, cinema_id } = req.query;
+        const duLieu = await showtimeService.layTyLeLapDay({
+            mode,
+            date,
+            month,
+            year,
+            cinemaId: cinema_id
+        });
+
+        return res.status(200).json({
+            trangThai: "Thành công",
+            duLieu
+        });
+    } catch (error) {
+        const loiClient = [
+            'Chế độ thời gian không hợp lệ',
+            'Ngày không hợp lệ (định dạng YYYY-MM-DD)',
+            'Tháng không hợp lệ (định dạng YYYY-MM)',
+            'Năm không hợp lệ (định dạng YYYY)',
+            'ID rạp không hợp lệ'
+        ];
+        if (loiClient.includes(error.message)) {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
 // Lấy sơ đồ ghế theo showtimeId
 const getSeatsByShowtime = async (req, res) => {
     try {
@@ -53,5 +84,6 @@ const getSeatsByShowtime = async (req, res) => {
 
 module.exports = {
     getShowtimes,
-    getSeatsByShowtime
+    getSeatsByShowtime,
+    getOccupancy
 };

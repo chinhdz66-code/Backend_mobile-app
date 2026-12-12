@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Chi tiết phim', 'Thông tin phim và đánh giá', 'movies', ~{::content})}">
+<body>
+<div th:fragment="content" class="space-y-5">
+
+    <div th:if="${error}" class="text-xs px-4 py-3 rounded-lg" style="background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C" th:text="${error}"></div>
+
+    <a th:href="@{/movies}" class="inline-flex items-center gap-1.5 text-xs font-semibold" style="color:#9A6060">
+        <i data-lucide="arrow-left" style="width:14px;height:14px"></i> Danh sách phim
+    </a>
+
+    <section th:if="${movie != null}" class="card p-6">
+        <div class="flex flex-col md:flex-row gap-6">
+            <img th:if="${movie.posterUrl}" th:src="${movie.posterUrl}" th:alt="${movie.title}"
+                 class="w-40 h-60 object-cover rounded-xl shadow-lg flex-shrink-0">
+            <div th:unless="${movie.posterUrl}" class="w-40 h-60 rounded-xl flex items-center justify-center flex-shrink-0"
+                 style="background:#FFF5F5;border:1px solid #FECACA">
+                <i data-lucide="film" style="width:32px;height:32px;color:#D4A0A8"></i>
+            </div>
+
+            <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="badge"
+                          th:classappend="${movie.status == 'now_showing'} ? 'badge-showing' : 'badge-soon'"
+                          th:text="${movie.status == 'now_showing'} ? 'Đang chiếu' : 'Sắp chiếu'">Sắp chiếu</span>
+                    <span class="badge mono" th:if="${movie.ageRating}" th:text="${movie.ageRating}">T18</span>
+                    <span class="inline-flex items-center gap-1 text-xs mono" style="color:var(--ink-2)"
+                          th:if="${totalReviews > 0}">
+                        <i data-lucide="star" style="width:13px;height:13px;color:#D97706"></i>
+                        <span th:text="${#strings.replace(#numbers.formatDecimal(reviewAvg, 1, 1), '.', ',')}">0</span>/5
+                        <span style="color:var(--ink-3)">(<span th:text="${totalReviews}">0</span> đánh giá)</span>
+                    </span>
+                </div>
+
+                <h1 class="text-2xl font-black mt-2" style="color:var(--ink)" th:text="${movie.title}">Phim</h1>
+                <p class="text-sm mt-1" style="color:var(--ink-2)"
+                   th:text="${(movie.genre ?: '—') + ' · ' + (movie.durationMinutes != null ? movie.durationMinutes + ' phút' : '—') + ' · ' + (movie.language ?: '—')}">—</p>
+
+                <p class="text-sm mt-4" style="color:var(--ink-2);line-height:1.65" th:text="${movie.description ?: 'Chưa có mô tả.'}">Mô tả</p>
+
+                <dl class="detail-grid mt-5">
+                    <div class="detail-row"><dt>Đạo diễn</dt><dd th:text="${movie.director ?: '—'}">—</dd></div>
+                    <div class="detail-row"><dt>Diễn viên</dt><dd th:text="${movie.actors ?: '—'}">—</dd></div>
+                    <div class="detail-row"><dt>Khởi chiếu</dt><dd th:text="${@fmt.date(movie.releaseDate)}">—</dd></div>
+                    <div class="detail-row"><dt>Ngôn ngữ</dt><dd th:text="${movie.language ?: '—'}">—</dd></div>
+                </dl>
+
+                <div class="flex flex-wrap gap-3 mt-5">
+                    <a th:if="${movie.trailerUrl}" th:href="${movie.trailerUrl}" target="_blank" rel="noreferrer" class="btn-quiet">
+                        <i data-lucide="play" style="width:14px;height:14px"></i> Xem trailer
+                    </a>
+                    <a th:href="@{/showtimes(q=${movie.title})}" class="btn-cqs" style="padding:9px 16px">
+                        <i data-lucide="calendar-days" style="width:14px;height:14px"></i> Xem lịch chiếu
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section th:if="${movie != null}" class="card table-card">
+        <div class="panel-head">
+            <div>
+                <h3 class="panel-title">Đánh giá phim</h3>
+                <p class="panel-sub">Bình luận từ người dùng</p>
+            </div>
+            <p class="panel-meta mono"><span th:text="${totalReviews}">0</span> đánh giá</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="cqs-table">
+                <thead>
+                <tr>
+                    <th>Khách hàng</th>
+                    <th class="text-center">Số sao</th>
+                    <th>Nội dung</th>
+                    <th class="text-right">Thời gian</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(reviews)}">
+                    <td colspan="4">
+                        <div class="empty-state">
+                            <i data-lucide="message-square"></i>
+                            <span>Chưa có đánh giá nào</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:each="r : ${reviews}">
+                    <td class="font-medium" style="color:var(--ink)" th:text="${r.fullName ?: '—'}">—</td>
+                    <td class="text-center">
+                        <span class="badge" style="background:#FEF3C7;color:#B45309"
+                              th:text="${r.rating != null ? r.rating + '/5 ⭐' : '—'}">5/5</span>
+                    </td>
+                    <td style="color:var(--ink-2)" th:text="${r.comment ?: '—'}">—</td>
+                    <td class="text-xs text-right" style="color:var(--ink-3);white-space:nowrap"
+                        th:text="${@fmt.dateTime(r.createdAt)}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+</body>
+</html>

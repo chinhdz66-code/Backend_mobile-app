@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="seatModal">
+    <div id="seatModal" class="seat-modal" aria-hidden="true">
+        <div class="seat-modal-backdrop" data-seat-close></div>
+        <div class="seat-modal-panel" role="dialog" aria-modal="true" aria-labelledby="seatModalTitle">
+            <header class="seat-modal-head">
+                <div class="min-w-0">
+                    <p class="eyebrow">Sơ đồ ghế</p>
+                    <h3 id="seatModalTitle" class="seat-modal-title">Đang tải…</h3>
+                    <p id="seatModalMeta" class="seat-modal-meta"></p>
+                </div>
+                <button type="button" class="icon-btn" data-seat-close aria-label="Đóng">
+                    <i data-lucide="x" style="width:18px;height:18px"></i>
+                </button>
+            </header>
+            <div class="seat-legend">
+                <span><i class="seat-dot normal"></i> Thường</span>
+                <span><i class="seat-dot sweetbox"></i> Sweetbox</span>
+                <span><i class="seat-dot booked"></i> Đã đặt</span>
+            </div>
+            <div id="seatScreen" class="seat-screen">MÀN HÌNH</div>
+            <div id="seatGrid" class="seat-grid"></div>
+            <footer class="seat-modal-foot">
+                <span id="seatSummary" class="mono"></span>
+                <button type="button" class="btn-quiet" data-seat-close>Đóng</button>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var modal = document.getElementById('seatModal');
+            if (!modal) return;
+
+            function close() {
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            }
+
+            function money(v) {
+                if (v === null || v === undefined) return '—';
+                return Number(v).toLocaleString('vi-VN') + ' ₫';
+            }
+
+            function timeText(iso) {
+                if (!iso) return '—';
+                var d = new Date(iso);
+                return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function open(id) {
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+
+                document.getElementById('seatModalTitle').textContent = 'Đang tải…';
+                document.getElementById('seatModalMeta').textContent = '';
+                document.getElementById('seatSummary').textContent = '';
+                document.getElementById('seatGrid').innerHTML = '';
+
+                fetch('/showtimes/' + id + '/seats')
+                    .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+                    .then(function (result) {
+                        if (!result.ok) {
+                            throw new Error(result.body && result.body.error ? result.body.error : 'Không tải được sơ đồ ghế');
+                        }
+                        render(result.body);
+                    })
+                    .catch(function (err) {
+                        document.getElementById('seatModalTitle').textContent = 'Lỗi';
+                        document.getElementById('seatModalMeta').textContent = err.message;
+                    });
+            }
+
+            function render(data) {
+                var showtime = data.showtime || {};
+                document.getElementById('seatModalTitle').textContent = showtime.movie_title || 'Suất chiếu';
+                document.getElementById('seatModalMeta').textContent =
+                    (showtime.cinema_name ? showtime.cinema_name + ' · ' : '') +
+                    (showtime.room_name ? showtime.room_name + ' · ' : '') +
+                    (showtime.start_time ? timeText(showtime.start_time) : '');
+
+                var grid = document.getElementById('seatGrid');
+                (data.seats || []).forEach(function (seat) {
+                    var booked = seat.is_booked || seat.booked;
+                    var el = document.createElement('div');
+                    el.className = 'seat ' + (seat.type === 'sweetbox' ? 'sweetbox' : 'normal') + (booked ? ' booked' : '');
+                    el.textContent = seat.seat_name || '';
+                    el.title = (seat.seat_name || '') + ' · ' + money(seat.price) + (booked ? ' · Đã đặt' : '');
+                    grid.appendChild(el);
+                });
+
+                document.getElementById('seatSummary').textContent =
+                    'Còn trống ' + (data.available_seats != null ? data.available_seats : '—') +
+                    ' / ' + (data.total_seats != null ? data.total_seats : '—') + ' ghế';
+            }
+
+            document.addEventListener('click', function (event) {
+                var trigger = event.target.closest('[data-seat-showtime]');
+                if (trigger) {
+                    event.preventDefault();
+                    open(trigger.getAttribute('data-seat-showtime'));
+                    return;
+                }
+                if (event.target.closest('[data-seat-close]')) {
+                    close();
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && modal.classList.contains('open')) {
+                    close();
+                }
+            });
+        })();
+    </script>
+</th:block>
+</body>
+</html>

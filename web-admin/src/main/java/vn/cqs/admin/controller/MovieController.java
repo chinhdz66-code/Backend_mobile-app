@@ -4,9 +4,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import vn.cqs.admin.dto.MovieDto;
+import vn.cqs.admin.dto.ReviewDto;
 import vn.cqs.admin.service.BackendApiClient;
 
 import java.util.List;
@@ -63,5 +65,29 @@ public class MovieController {
         model.addAttribute("q", keyword == null ? "" : keyword);
         model.addAttribute("statusFilter", status == null ? "" : status);
         return "movies";
+    }
+
+    @GetMapping("/{movieId}")
+    public String detail(@PathVariable Long movieId, Model model) {
+        try {
+            MovieDto movie = apiClient.getMovie(movieId);
+            if (movie == null) {
+                model.addAttribute("error", "Không tìm thấy phim #" + movieId);
+                return "movie-detail";
+            }
+            List<ReviewDto> reviews = apiClient.listReviews(movieId);
+            double avg = reviews.stream()
+                    .filter(r -> r.getRating() != null)
+                    .mapToInt(ReviewDto::getRating)
+                    .average()
+                    .orElse(0.0);
+            model.addAttribute("movie", movie);
+            model.addAttribute("reviews", reviews);
+            model.addAttribute("totalReviews", reviews.size());
+            model.addAttribute("reviewAvg", Math.round(avg * 10.0) / 10.0);
+        } catch (Exception ex) {
+            model.addAttribute("error", "Không tải được thông tin phim: " + ex.getMessage());
+        }
+        return "movie-detail";
     }
 }

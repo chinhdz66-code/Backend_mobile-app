@@ -246,6 +246,48 @@ const layDanhSachVeCuaUser = async (userId) => {
     return rows;
 };
 
+// Hàm thống kê doanh thu theo từng phim (chỉ tính đơn đã thanh toán)
+const thongKeDoanhThuTheoPhim = async ({ mode, date, month, year, monthNum, day }) => {
+    // paid_at được lưu theo giờ VN (UTC+7); created_at là timestamp của DB nên quy đổi tương ứng
+    const paidTime = 'COALESCE(b.paid_at, DATE_ADD(b.created_at, INTERVAL 7 HOUR))';
+
+    let condition = '';
+    const params = [];
+
+    if (mode === 'day' || mode === 'full') {
+        condition = `AND DATE(${paidTime}) = ?`;
+        params.push(date);
+    } else if (mode === 'month') {
+        condition = `AND DATE_FORMAT(${paidTime}, '%Y-%m') = ?`;
+        params.push(month);
+    } else if (mode === 'year') {
+        condition = `AND YEAR(${paidTime}) = ?`;
+        params.push(Number(year));
+    } else if (mode === 'day_month') {
+        condition = `AND MONTH(${paidTime}) = ? AND DAY(${paidTime}) = ?`;
+        params.push(Number(monthNum), Number(day));
+    }
+
+    const query = `
+        SELECT
+            m.movie_id,
+            m.title AS movie_title,
+            m.poster_url,
+            COUNT(DISTINCT b.booking_id) AS booking_count,
+            SUM(b.total_price) AS revenue
+        FROM Bookings b
+        JOIN Showtimes st ON b.showtime_id = st.showtime_id
+        JOIN Movies m ON st.movie_id = m.movie_id
+        WHERE b.status = 'paid'
+        ${condition}
+        GROUP BY m.movie_id, m.title, m.poster_url
+        ORDER BY revenue DESC, m.title ASC
+    `;
+
+    const [rows] = await pool.query(query, params);
+    return rows;
+};
+
 // Hàm lấy chi tiết 1 vé (kèm mảng ghế và mảng bắp nước)
 const layChiTietVe = async (bookingId) => {
     const queryBooking = `
@@ -300,5 +342,6 @@ module.exports = {
     timDonTheoOrderCode,
     xacNhanThanhToanTheoOrderCode,
     layDanhSachVeCuaUser,
-    layChiTietVe
+    layChiTietVe,
+    thongKeDoanhThuTheoPhim
 };

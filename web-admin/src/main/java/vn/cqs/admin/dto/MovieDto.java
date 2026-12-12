@@ -27,4 +27,6 @@ public class MovieDto {
     private String posterUrl;
     private String trailerUrl;
     private String status;
+    private Double avgRating;
+    private Long totalReviews;
 }

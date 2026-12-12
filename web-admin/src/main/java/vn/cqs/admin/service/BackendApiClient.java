@@ -8,11 +8,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import vn.cqs.admin.dto.ApiEnvelope;
+import vn.cqs.admin.dto.BookingDetailDto;
+import vn.cqs.admin.dto.CinemaDto;
+import vn.cqs.admin.dto.CinemaShowtimeGroupDto;
 import vn.cqs.admin.dto.LoginResult;
 import vn.cqs.admin.dto.MovieDto;
+import vn.cqs.admin.dto.OccupancyQuery;
+import vn.cqs.admin.dto.OccupancyReportDto;
+import vn.cqs.admin.dto.PromotionDto;
 import vn.cqs.admin.dto.ReviewDto;
+import vn.cqs.admin.dto.RevenueQuery;
+import vn.cqs.admin.dto.RevenueReportDto;
+import vn.cqs.admin.dto.SeatMapDto;
+import vn.cqs.admin.dto.ShowtimeDto;
+import vn.cqs.admin.dto.SnackDto;
 import vn.cqs.admin.dto.UserDto;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -73,6 +86,224 @@ public class BackendApiClient {
                 new ParameterizedTypeReference<ApiEnvelope<List<ReviewDto>>>() {
                 });
         return unwrapList(response);
+    }
+
+    public List<CinemaDto> listCinemas() {
+        ApiEnvelope<List<CinemaDto>> response = get("/api/cinemas", null,
+                new ParameterizedTypeReference<ApiEnvelope<List<CinemaDto>>>() {
+                });
+        return unwrapList(response);
+    }
+
+    public CinemaDto getCinema(long cinemaId) {
+        ApiEnvelope<CinemaDto> response = get("/api/cinemas/" + cinemaId, null,
+                new ParameterizedTypeReference<ApiEnvelope<CinemaDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public List<CinemaShowtimeGroupDto> listShowtimes(String date, Long cinemaId, String keyword) {
+        StringBuilder uri = new StringBuilder("/api/showtimes?");
+        if (date != null && !date.isBlank()) {
+            uri.append("date=").append(encode(date)).append("&");
+        }
+        if (cinemaId != null) {
+            uri.append("cinema_id=").append(cinemaId).append("&");
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            uri.append("keyword=").append(encode(keyword)).append("&");
+        }
+        ApiEnvelope<Object> response = get(uri.toString(), null,
+                new ParameterizedTypeReference<ApiEnvelope<Object>>() {
+                });
+        return normalizeShowtimeGroups(response == null ? null : response.getDuLieu(), cinemaId);
+    }
+
+    private List<CinemaShowtimeGroupDto> normalizeShowtimeGroups(Object data, Long cinemaId) {
+        if (!(data instanceof List<?> list)) {
+            return List.of();
+        }
+
+        CinemaDto selectedCinema = null;
+        if (cinemaId != null) {
+            try {
+                selectedCinema = getCinema(cinemaId);
+            } catch (Exception ignored) {
+                // Không lấy được tên rạp thì vẫn hiển thị lịch chiếu
+            }
+        }
+
+        List<CinemaShowtimeGroupDto> groups = new ArrayList<>();
+        CinemaShowtimeGroupDto movieGroup = null;
+
+        for (Object item : list) {
+            if (!(item instanceof Map<?, ?> raw)) {
+                continue;
+            }
+            Map<String, Object> map = stringKeyMap(raw);
+            if (map.get("cinema_id") != null) {
+                CinemaShowtimeGroupDto group = new CinemaShowtimeGroupDto();
+                group.setCinemaId(toLong(map.get("cinema_id")));
+                group.setCinemaName(asString(map.get("cinema_name")));
+                group.setCinemaAddress(asString(map.get("cinema_address")));
+                group.setShowtimes(convertShowtimes(map.get("showtimes"), null, selectedCinema));
+                groups.add(group);
+            } else if (map.get("movie_id") != null) {
+                if (movieGroup == null) {
+                    movieGroup = new CinemaShowtimeGroupDto();
+                    if (selectedCinema != null) {
+                        movieGroup.setCinemaId(selectedCinema.getCinemaId());
+                        movieGroup.setCinemaName(selectedCinema.getName());
+                        movieGroup.setCinemaAddress(selectedCinema.getAddress());
+                    } else {
+                        movieGroup.setCinemaId(cinemaId);
+                    }
+                    movieGroup.setShowtimes(new ArrayList<>());
+                }
+                movieGroup.getShowtimes().addAll(convertShowtimes(map.get("showtimes"), map, selectedCinema));
+            }
+        }
+
+        if (movieGroup != null) {
+            groups.add(movieGroup);
+        }
+        return groups;
+    }
+
+    private List<ShowtimeDto> convertShowtimes(Object data, Map<String, Object> movieData, CinemaDto cinema) {
+        List<ShowtimeDto> rows = new ArrayList<>();
+        if (!(data instanceof List<?> list)) {
+            return rows;
+        }
+        Map<String, Object> cinemaMap = new LinkedHashMap<>();
+        if (cinema != null) {
+            cinemaMap.put("cinema_id", cinema.getCinemaId());
+            cinemaMap.put("cinema_name", cinema.getName());
+            cinemaMap.put("cinema_address", cinema.getAddress());
+        }
+        for (Object item : list) {
+            if (!(item instanceof Map<?, ?> raw)) {
+                continue;
+            }
+            Map<String, Object> map = stringKeyMap(raw);
+            if (movieData != null) {
+                copyIfAbsent(map, movieData, "movie_id");
+                copyIfAbsent(map, movieData, "movie_title");
+                copyIfAbsent(map, movieData, "poster_url");
+                copyIfAbsent(map, movieData, "genre");
+                copyIfAbsent(map, movieData, "age_rating");
+                copyIfAbsent(map, movieData, "duration_minutes");
+            }
+            if (!cinemaMap.isEmpty()) {
+                copyIfAbsent(map, cinemaMap, "cinema_id");
+                copyIfAbsent(map, cinemaMap, "cinema_name");
+                copyIfAbsent(map, cinemaMap, "cinema_address");
+            }
+            rows.add(objectMapper.convertValue(map, ShowtimeDto.class));
+        }
+        return rows;
+    }
+
+    private void copyIfAbsent(Map<String, Object> target, Map<String, Object> source, String key) {
+        if (target.get(key) == null) {
+            Object value = source.get(key);
+            if (value != null) {
+                target.put(key, value);
+            }
+        }
+    }
+
+    private String asString(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private Long toLong(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value instanceof String str && str.matches("\\d+")) {
+            try {
+                return Long.parseLong(str);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    public SeatMapDto getSeatMap(long showtimeId) {
+        ApiEnvelope<SeatMapDto> response = get("/api/showtimes/" + showtimeId + "/seats", null,
+                new ParameterizedTypeReference<ApiEnvelope<SeatMapDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public List<SnackDto> listSnacks() {
+        ApiEnvelope<List<SnackDto>> response = get("/api/snacks", null,
+                new ParameterizedTypeReference<ApiEnvelope<List<SnackDto>>>() {
+                });
+        return unwrapList(response);
+    }
+
+    public List<PromotionDto> listPromotions() {
+        ApiEnvelope<List<PromotionDto>> response = get("/api/promotions", null,
+                new ParameterizedTypeReference<ApiEnvelope<List<PromotionDto>>>() {
+                });
+        return unwrapList(response);
+    }
+
+    public RevenueReportDto getRevenue(RevenueQuery query, String token) {
+        StringBuilder uri = new StringBuilder("/api/bookings/revenue?mode=").append(encode(query.mode()));
+        if (query.date() != null) {
+            uri.append("&date=").append(encode(query.date()));
+        }
+        if (query.month() != null) {
+            uri.append("&month=").append(encode(query.month()));
+        }
+        if (query.year() != null) {
+            uri.append("&year=").append(encode(query.year()));
+        }
+        if (query.monthNum() != null) {
+            uri.append("&month_num=").append(query.monthNum());
+        }
+        if (query.day() != null) {
+            uri.append("&day=").append(query.day());
+        }
+        ApiEnvelope<RevenueReportDto> response = get(uri.toString(), token,
+                new ParameterizedTypeReference<ApiEnvelope<RevenueReportDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public OccupancyReportDto getOccupancy(OccupancyQuery query, String token) {
+        StringBuilder uri = new StringBuilder("/api/showtimes/occupancy?mode=").append(encode(query.mode()));
+        if (query.date() != null) {
+            uri.append("&date=").append(encode(query.date()));
+        }
+        if (query.month() != null) {
+            uri.append("&month=").append(encode(query.month()));
+        }
+        if (query.year() != null) {
+            uri.append("&year=").append(encode(query.year()));
+        }
+        if (query.cinemaId() != null) {
+            uri.append("&cinema_id=").append(query.cinemaId());
+        }
+        ApiEnvelope<OccupancyReportDto> response = get(uri.toString(), token,
+                new ParameterizedTypeReference<ApiEnvelope<OccupancyReportDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public BookingDetailDto getBooking(long bookingId, String token) {
+        ApiEnvelope<BookingDetailDto> response = get("/api/bookings/" + bookingId, token,
+                new ParameterizedTypeReference<ApiEnvelope<BookingDetailDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    private String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     public List<Map<String, Object>> listBookings(String token) {

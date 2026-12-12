@@ -27,7 +27,7 @@
         </div>
     </section>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
         <article class="stat">
             <p class="stat-label">Tổng số phim</p>
             <p class="stat-value mono" th:text="${#numbers.formatInteger(stats.totalMovies, 1, 'POINT')}">128</p>
@@ -38,6 +38,12 @@
             <p class="stat-label">Phim đang chiếu</p>
             <p class="stat-value mono" th:text="${#numbers.formatInteger(stats.nowShowing, 1, 'POINT')}">12</p>
             <p class="stat-meta">Trên toàn hệ thống</p>
+        </article>
+
+        <article class="stat">
+            <p class="stat-label">Doanh thu kỳ</p>
+            <p class="stat-value mono" style="font-size:22px" th:text="${@fmt.vnd(stats.revenue.total)}">0 ₫</p>
+            <p class="stat-meta" th:text="${stats.revenue.label}">Hôm nay</p>
         </article>
 
         <article class="stat">
@@ -58,49 +64,62 @@
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <section class="panel panel-chart xl:col-span-2">
+        <section class="panel xl:col-span-2" style="overflow:hidden">
             <div class="panel-head chart-head">
                 <div>
                     <h3 class="panel-title">Doanh thu theo phim</h3>
-                    <p class="panel-sub" th:text="${period == 'month' ? 'Doanh thu từng phim trong tháng' : 'Doanh thu từng phim trong ngày'}">Doanh thu từng phim trong ngày</p>
+                    <p class="panel-sub">Chỉ tính đơn đã thanh toán · mỗi cột là doanh thu của 1 phim</p>
                 </div>
-                <div class="chart-controls">
-                    <div class="seg" role="group" aria-label="Khoảng thời gian">
-                        <a class="seg-item" th:classappend="${period == 'day' ? ' active' : ''}"
-                           th:href="@{/dashboard(period='day', date=${dayParam})}">Ngày</a>
-                        <a class="seg-item" th:classappend="${period == 'month' ? ' active' : ''}"
-                           th:href="@{/dashboard(period='month', date=${monthParam})}">Tháng</a>
-                    </div>
-                    <form method="get" th:action="@{/dashboard}" class="chart-date">
-                        <input type="hidden" name="period" th:value="${period}">
-                        <input th:if="${period == 'day'}" type="date" name="date"
-                               th:value="${dayParam}" aria-label="Chọn ngày" onchange="this.form.submit()">
-                        <input th:if="${period == 'month'}" type="month" name="date"
-                               th:value="${monthParam}" aria-label="Chọn tháng" onchange="this.form.submit()">
-                    </form>
+                <div class="text-right" style="flex-shrink:0">
+                    <p class="text-[11px]" style="color:var(--ink-3)">Tổng doanh thu</p>
+                    <p class="mono font-black" style="font-size:18px;color:var(--accent)"
+                       th:text="${@fmt.vnd(stats.revenue.total)}">0 ₫</p>
                 </div>
             </div>
 
-            <div class="revenue-summary">
-                <p class="revenue-label">Tổng doanh thu</p>
-                <p class="revenue-total mono" th:text="${@fmt.vnd(stats.revenue.total)}">0 ₫</p>
-                <p class="revenue-period" th:text="${periodLabel}">08/12/2026</p>
-            </div>
+            <form method="get" th:action="@{/dashboard}" class="revenue-filter">
+                <select name="mode" onchange="this.form.submit()" aria-label="Chế độ thời gian">
+                    <option value="day" th:selected="${mode == 'day'}">Theo ngày</option>
+                    <option value="month" th:selected="${mode == 'month'}">Theo tháng</option>
+                    <option value="year" th:selected="${mode == 'year'}">Theo năm</option>
+                </select>
 
-            <div class="bar-chart" th:if="${stats.revenue.hasData}">
-                <div class="bar-row" th:each="r, rStat : ${stats.revenue.rows}">
-                    <span class="bar-name" th:text="${r.title}" th:title="${r.title}">Phim</span>
-                    <span class="bar-track">
-                        <span class="bar-fill" th:classappend="${rStat.first ? ' top' : ''}"
-                              th:style="|width: ${r.percent}%|"></span>
-                    </span>
-                    <span class="bar-value mono" th:text="${@fmt.vnd(r.revenue)}">0 ₫</span>
-                </div>
-            </div>
+                <input th:if="${mode == 'day'}" type="date" name="date"
+                       th:value="${dateParam}" onchange="this.form.submit()" aria-label="Chọn ngày">
+                <input th:if="${mode == 'month'}" type="month" name="month"
+                       th:value="${monthParam}" onchange="this.form.submit()" aria-label="Chọn tháng">
+                <input th:if="${mode == 'year'}" type="number" name="year" min="2000" max="2100"
+                       th:value="${yearParam}" onchange="this.form.submit()" aria-label="Chọn năm">
 
-            <div class="empty-state" th:unless="${stats.revenue.hasData}">
+                <span class="mono text-[11px]" style="color:var(--ink-3)" th:text="${stats.revenue.label}">Kỳ</span>
+
+                <input type="hidden" name="occ_mode" th:value="${occMode}">
+                <input type="hidden" name="occ_date" th:if="${occMode == 'day'}" th:value="${occDateParam}">
+                <input type="hidden" name="occ_month" th:if="${occMode == 'month'}" th:value="${occMonthParam}">
+                <input type="hidden" name="occ_year" th:if="${occMode == 'year'}" th:value="${occYearParam}">
+                <input type="hidden" name="cinema_id" th:if="${cinemaIdParam != null}" th:value="${cinemaIdParam}">
+            </form>
+
+            <div th:if="${stats.revenue.hasData == false}" class="empty-state">
                 <i data-lucide="bar-chart-3"></i>
                 <span>Chưa có doanh thu trong kỳ</span>
+            </div>
+
+            <div th:if="${stats.revenue.hasData}" class="revenue-chart">
+                <div th:each="r, st : ${stats.revenue.rows}" class="revenue-col">
+                    <p class="revenue-col-value mono" th:text="${@fmt.vnd(r.revenue)}">0 ₫</p>
+                    <div class="revenue-col-track">
+                        <div class="revenue-col-fill" th:classappend="${st.first} ? ' top' : ''"
+                             th:style="|height: ${r.percent}%|"></div>
+                    </div>
+                    <div class="revenue-col-body">
+                        <p class="revenue-col-name" th:text="${r.movieTitle}" th:title="${r.movieTitle}">Phim</p>
+                        <p class="revenue-col-meta mono">
+                            <span th:text="${r.bookingCount}">0</span> vé ·
+                            <span th:text="${r.share}">0</span>%
+                        </p>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -144,52 +163,441 @@
     <section class="card table-card">
         <div class="panel-head">
             <div>
-                <h3 class="panel-title">Đánh giá gần đây</h3>
-                <p class="panel-sub">Bình luận mới nhất từ người dùng</p>
+                <h3 class="panel-title">Tỷ lệ lấp đầy ghế</h3>
+                <p class="panel-sub">Chọn rạp và khoảng thời gian để xem công suất sử dụng ghế</p>
+            </div>
+        </div>
+
+        <form method="get" th:action="@{/dashboard}" class="revenue-filter">
+            <select name="cinema_id" onchange="this.form.submit()" aria-label="Chọn rạp">
+                <option value="" th:selected="${cinemaIdParam == null}">Tất cả rạp</option>
+                <option th:each="c : ${cinemaOptions}" th:value="${c.cinemaId}"
+                        th:selected="${cinemaIdParam != null and cinemaIdParam == c.cinemaId}"
+                        th:text="${c.name}">Rạp</option>
+            </select>
+
+            <select name="occ_mode" onchange="this.form.submit()" aria-label="Chế độ thời gian">
+                <option value="day" th:selected="${occMode == 'day'}">Theo ngày</option>
+                <option value="month" th:selected="${occMode == 'month'}">Theo tháng</option>
+                <option value="year" th:selected="${occMode == 'year'}">Theo năm</option>
+            </select>
+
+            <input th:if="${occMode == 'day'}" type="date" name="occ_date"
+                   th:value="${occDateParam}" onchange="this.form.submit()" aria-label="Chọn ngày">
+            <input th:if="${occMode == 'month'}" type="month" name="occ_month"
+                   th:value="${occMonthParam}" onchange="this.form.submit()" aria-label="Chọn tháng">
+            <input th:if="${occMode == 'year'}" type="number" name="occ_year" min="2000" max="2100"
+                   th:value="${occYearParam}" onchange="this.form.submit()" aria-label="Chọn năm">
+
+            <span class="mono text-[11px]" style="color:var(--ink-3)" th:text="${occupancy.label}">Kỳ</span>
+
+            <input type="hidden" name="mode" th:value="${mode}">
+            <input type="hidden" name="date" th:if="${mode == 'day'}" th:value="${dateParam}">
+            <input type="hidden" name="month" th:if="${mode == 'month'}" th:value="${monthParam}">
+            <input type="hidden" name="year" th:if="${mode == 'year'}" th:value="${yearParam}">
+        </form>
+
+        <div class="occ-summary">
+            <div class="occ-summary-item">
+                <span>Tổng suất chiếu</span>
+                <strong class="mono" th:text="${occupancy.summary.showtimeCount}">0</strong>
+            </div>
+            <div class="occ-summary-item">
+                <span>Ghế đã bán / Tổng ghế</span>
+                <strong class="mono occ-summary-seats">
+                    <span th:text="${occupancy.summary.bookedSeats}">0</span>
+                    <span class="occ-sep">/</span>
+                    <span th:text="${occupancy.summary.totalSeats}">0</span>
+                </strong>
+            </div>
+            <div class="occ-summary-item">
+                <span>Tỷ lệ lấp đầy</span>
+                <strong class="mono" style="color:var(--accent)"
+                        th:text="${#strings.replace(#numbers.formatDecimal(occupancy.summary.occupancy != null ? occupancy.summary.occupancy : 0, 1, 1), '.', ',')} + ' %'">0 %</strong>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(occupancy.showtimes)}" class="empty-state">
+            <i data-lucide="armchair"></i>
+            <span>Không có suất chiếu trong kỳ đã chọn</span>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(occupancy.showtimes)}" class="occ-charts">
+            <div class="occ-chart-card">
+                <div class="occ-chart-head">
+                    <h4>Lấp đầy theo rạp</h4>
+                    <p>So sánh 5 chi nhánh · số ghế đã bán / tổng ghế</p>
+                </div>
+                <div class="occ-chart-wrap">
+                    <canvas id="occCinemaChart"></canvas>
+                </div>
+            </div>
+
+            <div class="occ-chart-card">
+                <div class="occ-chart-head">
+                    <h4>Lấp đầy theo khung giờ</h4>
+                    <p>Khung giờ nào hút khách, khung giờ nào còn trống</p>
+                </div>
+                <div class="occ-chart-wrap">
+                    <canvas id="occSlotChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card table-card">
+        <div class="panel-head">
+            <div>
+                <h3 class="panel-title">Chi tiết suất chiếu</h3>
+                <p class="panel-sub">Sắp theo tỷ lệ lấp đầy giảm dần</p>
             </div>
             <p class="panel-meta mono">
-                <span th:text="${#lists.size(stats.recentReviews)}">7</span> mới nhất
+                <span th:text="${#lists.size(occupancy.showtimes)}">0</span> suất
             </p>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="cqs-table">
-                <thead>
-                <tr>
-                    <th>Phim</th>
-                    <th>Khách hàng</th>
-                    <th>Số sao</th>
-                    <th>Nội dung</th>
-                    <th class="text-right">Thời gian</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:if="${#lists.isEmpty(stats.recentReviews)}">
-                    <td colspan="5">
-                        <div class="empty-state">
-                            <i data-lucide="message-square"></i>
-                            <span>Chưa có đánh giá nào</span>
-                        </div>
-                    </td>
-                </tr>
-                <tr th:each="r : ${stats.recentReviews}">
-                    <td class="cell-film truncate" th:text="${r.movie != null ? r.movie.title : '—'}">—</td>
-                    <td class="truncate" th:text="${r.user != null ? r.user.fullName : '—'}">—</td>
-                    <td>
-                        <span class="rating mono" th:if="${r.rating != null}">
-                            <i data-lucide="star"></i>
-                            <span th:text="${#strings.replace(#numbers.formatDecimal(r.rating, 1, 1), '.', ',')}">5,0</span>
-                            <span style="color:var(--ink-3)">/ 5</span>
-                        </span>
-                        <span th:if="${r.rating == null}" style="color:var(--ink-3)">—</span>
-                    </td>
-                    <td class="cell-comment truncate" th:text="${r.comment ?: '—'}">—</td>
-                    <td class="cell-time mono text-right" th:text="${@fmt.dateTime(r.createdAt)}">—</td>
-                </tr>
-                </tbody>
-            </table>
+        <div th:if="${#lists.isEmpty(occupancy.showtimes)}" class="empty-state">
+            <i data-lucide="armchair"></i>
+            <span>Không có suất chiếu trong kỳ đã chọn</span>
         </div>
+
+        <th:block th:unless="${#lists.isEmpty(occupancy.showtimes)}">
+            <div class="occ-toolbar">
+                <div class="occ-tabs" id="occTabs">
+                    <button type="button" class="occ-tab is-active" data-filter="all">
+                        Tất cả <span data-count="all">0</span>
+                    </button>
+                    <button type="button" class="occ-tab" data-filter="busy">
+                        Có khách <span data-count="busy">0</span>
+                    </button>
+                    <button type="button" class="occ-tab" data-filter="hot">
+                        Sắp đầy <span data-count="hot">0</span>
+                    </button>
+                    <button type="button" class="occ-tab" data-filter="empty">
+                        Trống hoàn toàn <span data-count="empty">0</span>
+                    </button>
+                </div>
+
+                <div class="occ-search">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <input id="occSearch" type="search" placeholder="Tìm nhanh theo tên phim..." autocomplete="off">
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="cqs-table occ-table">
+                    <thead>
+                    <tr>
+                        <th style="width:120px">Thời gian</th>
+                        <th>Phim</th>
+                        <th style="width:200px">Rạp / Phòng</th>
+                        <th class="text-center" style="width:150px">Ghế bán / Tổng</th>
+                        <th style="width:200px">Lấp đầy</th>
+                    </tr>
+                    </thead>
+                    <tbody id="occRows">
+                    <tr th:each="s : ${occupancy.showtimes}"
+                        th:attr="data-occ=${s.occupancy != null ? s.occupancy : 0},data-movie=${s.movieTitle}">
+                        <td class="occ-time-cell">
+                            <span class="occ-time mono" th:text="${@fmt.time(s.startTime)}">10:00</span>
+                            <span class="occ-date" th:text="${@fmt.date(s.startTime)}">12/12/2026</span>
+                        </td>
+                        <td class="cell-film truncate" th:text="${s.movieTitle}">Phim</td>
+                        <td class="occ-place-cell">
+                            <span class="occ-place-main" th:text="${s.cinemaName}">Rạp</span>
+                            <span class="occ-place-sub" th:text="${s.roomName}">Phòng</span>
+                        </td>
+                        <td class="text-center mono occ-seats">
+                            <span th:text="${s.bookedSeats}">0</span>
+                            <span class="occ-sep">/</span>
+                            <span th:text="${s.capacity}">0</span>
+                        </td>
+                        <td>
+                            <div class="occ-cell">
+                                <span class="occ-bar">
+                                    <span th:classappend="${s.occupancy != null and s.occupancy >= 75 ? 'occ-fill-hot' : (s.occupancy != null and s.occupancy > 0 ? 'occ-fill-normal' : 'occ-fill-empty')}"
+                                          th:style="|width: ${s.occupancy != null ? s.occupancy : 0}%|"></span>
+                                </span>
+                                <span class="occ-pct" th:text="${#strings.replace(#numbers.formatDecimal(s.occupancy != null ? s.occupancy : 0, 1, 1), '.', ',')} + '%'">0%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="occ-pager" id="occPager"></div>
+        </th:block>
     </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+        window.__occCinemas = /*[[${occupancy.cinemas}]]*/ [];
+        window.__occSlots = /*[[${occupancy.timeSlots}]]*/ [];
+    </script>
+    <script>
+        (function () {
+            var cinemas = window.__occCinemas || [];
+            var slots = window.__occSlots || [];
+
+            function pct(value) {
+                var v = Number(value) || 0;
+                return v.toFixed(1).replace('.', ',') + '%';
+            }
+
+            function seats(value) {
+                return (Number(value) || 0).toLocaleString('vi-VN');
+            }
+
+            function barColor(value) {
+                var v = Number(value) || 0;
+                if (v >= 75) return '#ea580c';
+                if (v > 0) return '#3b82f6';
+                return 'rgba(148, 163, 184, 0.35)';
+            }
+
+            function drawEndLabel(chart, rows, formatter) {
+                var ctx = chart.ctx;
+                var meta = chart.getDatasetMeta(0);
+                ctx.save();
+                ctx.font = '600 11px "IBM Plex Mono", monospace';
+                ctx.fillStyle = '#6b7280';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                meta.data.forEach(function (bar, i) {
+                    if (!rows[i]) return;
+                    ctx.fillText(formatter(rows[i]), bar.x + 8, bar.y);
+                });
+                ctx.restore();
+            }
+
+            function drawTopLabel(chart, rows, formatter) {
+                var ctx = chart.ctx;
+                var meta = chart.getDatasetMeta(0);
+                ctx.save();
+                ctx.font = '600 11px "IBM Plex Mono", monospace';
+                ctx.fillStyle = '#6b7280';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                meta.data.forEach(function (bar, i) {
+                    if (!rows[i]) return;
+                    ctx.fillText(formatter(rows[i]), bar.x, bar.y - 6);
+                });
+                ctx.restore();
+            }
+
+            var cinemaCanvas = document.getElementById('occCinemaChart');
+            if (cinemaCanvas && window.Chart && cinemas.length) {
+                var maxCinema = Math.max(1, Math.max.apply(null, cinemas.map(function (c) {
+                    return Number(c.occupancy) || 0;
+                })) * 1.25);
+                new Chart(cinemaCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: cinemas.map(function (c) { return c.cinemaName; }),
+                        datasets: [{
+                            data: cinemas.map(function (c) { return Number(c.occupancy) || 0; }),
+                            backgroundColor: cinemas.map(function (c) { return barColor(c.occupancy); }),
+                            borderRadius: 6,
+                            barThickness: 20,
+                            maxBarThickness: 24
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { right: 104, left: 2 } },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        var c = cinemas[ctx.dataIndex];
+                                        return seats(c.bookedSeats) + '/' + seats(c.totalSeats) + ' ghế · ' + pct(c.occupancy);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                suggestedMax: maxCinema,
+                                ticks: { color: '#9ca3af', font: { size: 10 }, callback: function (v) { return pct(v); } },
+                                grid: { color: 'rgba(15, 23, 42, 0.06)' }
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: { color: '#374151', font: { size: 11, weight: '600' } }
+                            }
+                        }
+                    },
+                    plugins: [{
+                        id: 'cinemaEndLabels',
+                        afterDatasetsDraw: function (chart) {
+                            drawEndLabel(chart, cinemas, function (c) {
+                                return seats(c.bookedSeats) + '/' + seats(c.totalSeats) + ' · ' + pct(c.occupancy);
+                            });
+                        }
+                    }]
+                });
+            }
+
+            var slotCanvas = document.getElementById('occSlotChart');
+            if (slotCanvas && window.Chart && slots.length) {
+                var maxSlot = Math.max(1, Math.max.apply(null, slots.map(function (s) {
+                    return Number(s.occupancy) || 0;
+                })) * 1.35);
+                new Chart(slotCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: slots.map(function (s) { return s.slot; }),
+                        datasets: [{
+                            data: slots.map(function (s) { return Number(s.occupancy) || 0; }),
+                            backgroundColor: slots.map(function (s) { return barColor(s.occupancy); }),
+                            borderRadius: 6,
+                            barThickness: 34,
+                            maxBarThickness: 42
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { top: 18 } },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        var s = slots[ctx.dataIndex];
+                                        return seats(s.bookedSeats) + '/' + seats(s.totalSeats) + ' ghế · ' + pct(s.occupancy);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                suggestedMax: maxSlot,
+                                ticks: { color: '#9ca3af', font: { size: 10 }, callback: function (v) { return pct(v); } },
+                                grid: { color: 'rgba(15, 23, 42, 0.06)' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#374151', font: { size: 11, weight: '600' } }
+                            }
+                        }
+                    },
+                    plugins: [{
+                        id: 'slotTopLabels',
+                        afterDatasetsDraw: function (chart) {
+                            drawTopLabel(chart, slots, function (s) { return pct(s.occupancy); });
+                        }
+                    }]
+                });
+            }
+
+            var rows = Array.prototype.slice.call(document.querySelectorAll('#occRows tr'));
+            var tabs = Array.prototype.slice.call(document.querySelectorAll('#occTabs .occ-tab'));
+            var search = document.getElementById('occSearch');
+            var pager = document.getElementById('occPager');
+            var state = { filter: 'all', query: '', page: 1, pageSize: 12 };
+
+            function occOf(row) {
+                return Number(row.getAttribute('data-occ')) || 0;
+            }
+
+            function counts() {
+                var out = { all: rows.length, busy: 0, hot: 0, empty: 0 };
+                rows.forEach(function (row) {
+                    var occ = occOf(row);
+                    if (occ > 0) out.busy += 1;
+                    if (occ >= 75) out.hot += 1;
+                    if (occ === 0) out.empty += 1;
+                });
+                return out;
+            }
+
+            var total = counts();
+            document.querySelectorAll('[data-count]').forEach(function (el) {
+                el.textContent = total[el.getAttribute('data-count')] || 0;
+            });
+
+            function filtered() {
+                return rows.filter(function (row) {
+                    var occ = occOf(row);
+                    if (state.filter === 'busy' && occ <= 0) return false;
+                    if (state.filter === 'hot' && occ < 75) return false;
+                    if (state.filter === 'empty' && occ !== 0) return false;
+                    if (state.query) {
+                        var movie = (row.getAttribute('data-movie') || '').toLowerCase();
+                        if (movie.indexOf(state.query) === -1) return false;
+                    }
+                    return true;
+                });
+            }
+
+            function renderPager(pages) {
+                if (!pager) return;
+                pager.innerHTML = '';
+                if (pages <= 1) return;
+
+                function button(label, page, disabled, active) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = label;
+                    if (disabled) btn.disabled = true;
+                    if (active) btn.className = 'is-active';
+                    btn.addEventListener('click', function () {
+                        state.page = page;
+                        apply();
+                    });
+                    pager.appendChild(btn);
+                }
+
+                button('‹', state.page - 1, state.page <= 1, false);
+                var start = Math.max(1, state.page - 2);
+                var end = Math.min(pages, start + 4);
+                start = Math.max(1, end - 4);
+                for (var i = start; i <= end; i += 1) {
+                    button(String(i), i, false, i === state.page);
+                }
+                button('›', state.page + 1, state.page >= pages, false);
+            }
+
+            function apply() {
+                var list = filtered();
+                var pages = Math.max(1, Math.ceil(list.length / state.pageSize));
+                if (state.page > pages) state.page = pages;
+                var start = (state.page - 1) * state.pageSize;
+                var end = start + state.pageSize;
+
+                rows.forEach(function (row) { row.style.display = 'none'; });
+                list.slice(start, end).forEach(function (row) { row.style.display = ''; });
+                renderPager(pages);
+            }
+
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    tabs.forEach(function (t) { t.classList.remove('is-active'); });
+                    tab.classList.add('is-active');
+                    state.filter = tab.getAttribute('data-filter');
+                    state.page = 1;
+                    apply();
+                });
+            });
+
+            if (search) {
+                search.addEventListener('input', function () {
+                    state.query = search.value.trim().toLowerCase();
+                    state.page = 1;
+                    apply();
+                });
+            }
+
+            apply();
+        })();
+    </script>
 </div>
 </body>
 </html>

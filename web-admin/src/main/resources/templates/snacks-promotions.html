@@ -1,25 +1,119 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('Bắp nước & Khuyến mãi', 'Quản lý combo và mã giảm giá', 'snacks-promotions', ~{::content})}">
+      th:replace="~{fragments/layout :: layout('Bắp nước & Khuyến mãi', 'Combo bắp nước và mã giảm giá', 'snacks-promotions', ~{::content})}">
 <body>
 <div th:fragment="content" class="space-y-5">
-    <div class="card px-6 py-5 flex items-center gap-4" style="background:linear-gradient(135deg,#1A0A0A,#3D0A14);border:none">
-        <i data-lucide="utensils-crossed" style="width:32px;height:32px;color:#C8102E"></i>
-        <div>
-            <h2 class="text-lg font-black text-white">Bắp nước &amp; Khuyến mãi</h2>
-            <p class="text-xs" style="color:#D4A0A8">Trang này đang được phát triển</p>
+
+    <div th:if="${error}" class="text-xs px-4 py-3 rounded-lg" style="background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C" th:text="${error}"></div>
+
+    <section class="page-intro">
+        <div class="intro-top">
+            <div class="min-w-0">
+                <p class="eyebrow">Bán kèm</p>
+                <h2 class="intro-title">Bắp nước &amp; Khuyến mãi</h2>
+            </div>
+            <div class="intro-actions">
+                <a th:href="@{/snacks-promotions(tab='snacks', q=${q})}" class="btn-quiet">
+                    <i data-lucide="popcorn" style="width:15px;height:15px"></i>
+                    <span th:text="${totalSnacks}">0</span> combo
+                </a>
+                <a th:href="@{/snacks-promotions(tab='promotions', q=${q})}" class="btn-quiet">
+                    <i data-lucide="tag" style="width:15px;height:15px"></i>
+                    <span th:text="${totalPromotions}">0</span> mã
+                </a>
+            </div>
         </div>
-    </div>
+        <div class="intro-perf">
+            <span class="intro-live mono">
+                <span class="status-dot" aria-hidden="true"></span>
+                Dữ liệu đọc từ Backend API
+            </span>
+            <span class="intro-date mono">CQS Cinema</span>
+        </div>
+    </section>
 
     <div class="card overflow-hidden">
-        <div class="flex" style="border-bottom:2px solid #FFF0F0">
-            <button type="button" class="flex-1 py-3 text-sm font-bold transition"
-                    style="color:#C8102E;border-bottom:2px solid #C8102E;margin-bottom:-2px">🍿 Combo Bắp nước</button>
-            <button type="button" class="flex-1 py-3 text-sm font-bold transition" style="color:#9A6060">🏷️ Mã giảm giá</button>
+        <div class="tab-bar">
+            <a th:href="@{/snacks-promotions(tab='snacks', q=${q})}" class="tab-link"
+               th:classappend="${tab == 'snacks'} ? ' active' : ''">Combo Bắp nước</a>
+            <a th:href="@{/snacks-promotions(tab='promotions', q=${q})}" class="tab-link"
+               th:classappend="${tab == 'promotions'} ? ' active' : ''">Mã giảm giá</a>
         </div>
-        <div class="px-6 py-10 text-center">
-            <i data-lucide="utensils-crossed" style="width:40px;height:40px;color:#E8DCDC;margin:0 auto 12px"></i>
-            <p class="font-black text-sm" style="color:#B8A0A0">Đang phát triển — Coming soon</p>
+
+        <form th:action="@{/snacks-promotions}" method="get" class="flex flex-wrap items-center gap-3 px-5 py-4" style="border-bottom:1px solid var(--line)">
+            <input type="hidden" name="tab" th:value="${tab}">
+            <div class="relative flex-1 min-w-[200px] max-w-sm">
+                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2" style="width:14px;height:14px;color:#B8A0A0"></i>
+                <input name="q" th:value="${q}" placeholder="Tìm theo tên hoặc mã…" class="input pl-9" style="background:#fff">
+            </div>
+            <button type="submit" class="btn-quiet">Tìm</button>
+        </form>
+
+        <div th:if="${tab == 'snacks'}" class="p-5">
+            <div th:if="${#lists.isEmpty(snacks)}" class="empty-state">
+                <i data-lucide="popcorn"></i>
+                <span>Chưa có combo bắp nước</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                <article th:each="s : ${snacks}" class="card p-4 flex gap-3">
+                    <img th:if="${s.imageUrl}" th:src="${s.imageUrl}" th:alt="${s.name}"
+                         class="w-16 h-16 rounded-xl object-cover flex-shrink-0">
+                    <div th:unless="${s.imageUrl}" class="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0"
+                         style="background:#C8102E10">
+                        <i data-lucide="popcorn" style="width:22px;height:22px;color:#C8102E"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold truncate" style="color:var(--ink)" th:text="${s.name}">Combo</p>
+                        <p class="text-xs mt-0.5 line-clamp-2" style="color:var(--ink-3)" th:text="${s.description ?: '—'}">Mô tả</p>
+                        <p class="mono font-black mt-2" style="color:var(--accent)" th:text="${@fmt.vnd(s.price)}">0 ₫</p>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <div th:if="${tab == 'promotions'}" class="overflow-x-auto">
+            <table class="cqs-table">
+                <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Chương trình</th>
+                    <th class="text-center">Giảm</th>
+                    <th class="text-right">Đơn tối thiểu</th>
+                    <th>Hiệu lực</th>
+                    <th>Mô tả</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(promotions)}">
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i data-lucide="tag"></i>
+                            <span>Chưa có mã giảm giá còn hiệu lực</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:each="p : ${promotions}">
+                    <td>
+                        <span class="badge mono" style="background:#FFF1F2;color:#C8102E"
+                              th:text="${p.code ?: '—'}">CODE</span>
+                    </td>
+                    <td class="max-w-[220px]">
+                        <p class="font-semibold truncate" style="color:var(--ink)" th:text="${p.title}">Khuyến mãi</p>
+                    </td>
+                    <td class="text-center mono" style="color:var(--ink-2)">
+                        <span th:if="${p.discountType == 'percent'}" th:text="${p.discountValue + '%'}">10%</span>
+                        <span th:unless="${p.discountType == 'percent'}" th:text="${@fmt.vnd(p.discountValue)}">0 ₫</span>
+                    </td>
+                    <td class="text-right mono" style="color:var(--ink-2)" th:text="${@fmt.vnd(p.minOrderValue)}">0 ₫</td>
+                    <td class="mono text-xs" style="color:var(--ink-2);white-space:nowrap">
+                        <span th:text="${@fmt.isoDate(p.startDate)}">—</span>
+                        <span style="color:var(--ink-3)">→</span>
+                        <span th:text="${@fmt.isoDate(p.endDate)}">—</span>
+                    </td>
+                    <td class="max-w-[280px] truncate text-xs" style="color:var(--ink-3)" th:text="${p.description ?: '—'}">—</td>
+                </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>

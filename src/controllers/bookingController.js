@@ -113,10 +113,44 @@ const cancelBooking = async (req, res) => {
     }
 };
 
+// Thống kê doanh thu theo từng phim (dành cho web admin)
+const getRevenueByMovie = async (req, res) => {
+    try {
+        const { mode, date, month, year, month_num, day } = req.query;
+        const duLieu = await bookingService.layDoanhThuTheoPhim({
+            mode,
+            date,
+            month,
+            year,
+            monthNum: month_num,
+            day
+        });
+
+        return res.status(200).json({
+            trangThai: "Thành công",
+            duLieu
+        });
+    } catch (error) {
+        const loiClient = [
+            'Chế độ thời gian không hợp lệ',
+            'Ngày không hợp lệ (định dạng YYYY-MM-DD)',
+            'Tháng không hợp lệ (định dạng YYYY-MM)',
+            'Năm không hợp lệ (định dạng YYYY)',
+            'Tháng phải nằm trong khoảng 1 - 12',
+            'Ngày phải nằm trong khoảng 1 - 31'
+        ];
+        if (loiClient.includes(error.message)) {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
 module.exports = {
     createBooking,
     handlePayOSWebhook,
     getMyTickets,
     getBookingById,
-    cancelBooking
+    cancelBooking,
+    getRevenueByMovie
 };

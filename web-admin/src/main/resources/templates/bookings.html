@@ -1,49 +1,153 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('Đơn đặt vé', 'Theo dõi và đối soát thanh toán', 'bookings', ~{::content})}">
+      th:replace="~{fragments/layout :: layout('Đơn đặt vé', 'Tra cứu và đối soát thanh toán', 'bookings', ~{::content})}">
 <body>
 <div th:fragment="content" class="space-y-5">
-    <div class="card px-6 py-5 flex items-center gap-4" style="background:linear-gradient(135deg,#1A0A0A,#3D0A14);border:none">
-        <i data-lucide="ticket" style="width:32px;height:32px;color:#C8102E"></i>
-        <div>
-            <h2 class="text-lg font-black text-white">Đơn đặt vé &amp; Đối soát</h2>
-            <p class="text-xs" style="color:#D4A0A8">Trang này đang được phát triển</p>
-        </div>
-    </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="card p-5">
+    <div th:if="${error}" class="text-xs px-4 py-3 rounded-lg" style="background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C" th:text="${error}"></div>
+
+    <section class="page-intro">
+        <div class="intro-top">
+            <div class="min-w-0">
+                <p class="eyebrow">Tra cứu</p>
+                <h2 class="intro-title">Soát vé &amp; đối soát</h2>
+            </div>
+        </div>
+        <div class="intro-perf">
+            <span class="intro-live mono">
+                <i data-lucide="shield-check" style="width:14px;height:14px"></i>
+                Tra cứu theo mã đơn
+            </span>
+            <span class="intro-date mono">CQS Cinema</span>
+        </div>
+    </section>
+
+    <form th:action="@{/bookings}" method="get" class="flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[220px] max-w-sm">
+            <label class="label" for="bookingId">Mã đơn đặt vé</label>
+            <div class="relative">
+                <i data-lucide="hash" class="absolute left-3 top-1/2 -translate-y-1/2" style="width:14px;height:14px;color:#B8A0A0"></i>
+                <input id="bookingId" name="id" type="number" min="1" th:value="${bookingId}"
+                       placeholder="Ví dụ: 128" class="input pl-9" style="background:#fff">
+            </div>
+        </div>
+        <button type="submit" class="btn-cqs" style="padding:10px 18px">
+            <i data-lucide="search" style="width:15px;height:15px"></i>
+            Tra cứu
+        </button>
+    </form>
+
+    <div th:if="${booking == null and bookingId == null}" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <article class="card p-5">
             <div class="flex items-center gap-3 mb-2">
                 <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#C8102E18">
                     <i data-lucide="search" style="width:18px;height:18px;color:#C8102E"></i>
                 </div>
                 <p class="font-bold text-sm" style="color:#1A0A0A">Soát vé nhanh</p>
             </div>
-            <p class="text-xs" style="color:#9A6060">Tìm theo mã booking_code tại quầy</p>
-        </div>
-        <div class="card p-5">
+            <p class="text-xs" style="color:#9A6060">Nhập mã đơn để xem ghế, bắp nước và trạng thái thanh toán.</p>
+        </article>
+        <article class="card p-5">
             <div class="flex items-center gap-3 mb-2">
                 <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#05966918">
-                    <i data-lucide="check-circle" style="width:18px;height:18px;color:#059669"></i>
+                    <i data-lucide="badge-check" style="width:18px;height:18px;color:#059669"></i>
                 </div>
-                <p class="font-bold text-sm" style="color:#1A0A0A">Duyệt thanh toán</p>
+                <p class="font-bold text-sm" style="color:#1A0A0A">Trạng thái thanh toán</p>
             </div>
-            <p class="text-xs" style="color:#9A6060">Xác nhận thủ công đơn pending</p>
-        </div>
-        <div class="card p-5">
+            <p class="text-xs" style="color:#9A6060">Hiển thị paid / pending / cancelled / expired theo dữ liệu backend.</p>
+        </article>
+        <article class="card p-5">
             <div class="flex items-center gap-3 mb-2">
                 <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#D9770618">
-                    <i data-lucide="x-circle" style="width:18px;height:18px;color:#D97706"></i>
+                    <i data-lucide="info" style="width:18px;height:18px;color:#D97706"></i>
                 </div>
-                <p class="font-bold text-sm" style="color:#1A0A0A">Lọc trạng thái</p>
+                <p class="font-bold text-sm" style="color:#1A0A0A">Lưu ý</p>
             </div>
-            <p class="text-xs" style="color:#9A6060">Paid / Pending / Cancelled</p>
-        </div>
+            <p class="text-xs" style="color:#9A6060">Danh sách toàn bộ đơn và duyệt thanh toán thủ công cần backend bổ sung API.</p>
+        </article>
     </div>
 
-    <div class="card px-6 py-10 text-center">
-        <i data-lucide="ticket" style="width:48px;height:48px;color:#E8DCDC;margin:0 auto 12px"></i>
-        <p class="font-black text-sm" style="color:#B8A0A0">Đang phát triển — Coming soon</p>
+    <div th:if="${booking != null}" class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <section class="panel xl:col-span-2">
+            <div class="panel-head">
+                <div>
+                    <h3 class="panel-title">Đơn #<span th:text="${booking.bookingId}">0</span></h3>
+                    <p class="panel-sub mono" th:text="'Order code: ' + ${booking.orderCode}">—</p>
+                </div>
+                <span class="badge"
+                      th:classappend="${booking.status == 'paid' ? 'badge-paid' : (booking.status == 'pending' ? 'badge-pending' : 'badge-cancelled')}"
+                      th:text="${booking.status}">pending</span>
+            </div>
+
+            <div class="p-5 space-y-5">
+                <div class="flex items-center gap-4">
+                    <img th:if="${booking.posterUrl}" th:src="${booking.posterUrl}" th:alt="${booking.movieTitle}"
+                         class="w-16 h-24 object-cover rounded-lg shadow">
+                    <div class="min-w-0">
+                        <p class="font-black text-base" style="color:var(--ink)" th:text="${booking.movieTitle}">Phim</p>
+                        <p class="text-xs mt-1" style="color:var(--ink-3)"
+                           th:text="${(booking.ageRating ?: '—') + ' · ' + (booking.durationMinutes != null ? booking.durationMinutes : '?') + ' phút'}">—</p>
+                        <p class="text-xs mt-1" style="color:var(--ink-2)"
+                           th:text="${booking.cinemaName + ' · ' + booking.roomName}">Rạp · phòng</p>
+                        <p class="text-xs mono mt-1" style="color:var(--ink-2)"
+                           th:text="${@fmt.dateTime(booking.startTime)}">—</p>
+                    </div>
+                </div>
+
+                <div class="detail-grid">
+                    <div class="detail-row"><dt>Khách hàng</dt><dd th:text="${booking.fullName}">—</dd></div>
+                    <div class="detail-row"><dt>Email</dt><dd th:text="${booking.email}">—</dd></div>
+                    <div class="detail-row"><dt>Phương thức</dt><dd th:text="${booking.paymentMethod}">VIETQR</dd></div>
+                    <div class="detail-row"><dt>Ngày tạo</dt><dd th:text="${@fmt.dateTime(booking.createdAt)}">—</dd></div>
+                    <div class="detail-row"><dt>Hết hạn</dt><dd th:text="${@fmt.dateTime(booking.expiresAt)}">—</dd></div>
+                    <div class="detail-row"><dt>Thanh toán lúc</dt><dd th:text="${@fmt.dateTime(booking.paidAt)}">—</dd></div>
+                </div>
+
+                <div>
+                    <p class="text-xs font-bold mb-2" style="color:var(--ink-2)">Ghế đã đặt</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span th:if="${#lists.isEmpty(booking.seats)}" class="text-xs" style="color:var(--ink-3)">Không có ghế</span>
+                        <span th:each="seat : ${booking.seats}" class="badge" style="background:#FFF1F2;color:#C8102E"
+                              th:text="${seat.seatName + (seat.type == 'sweetbox' ? ' · Sweetbox' : '')}">A1</span>
+                    </div>
+                </div>
+
+                <div th:if="${booking.snacks != null and !#lists.isEmpty(booking.snacks)}">
+                    <p class="text-xs font-bold mb-2" style="color:var(--ink-2)">Bắp nước</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span th:each="sn : ${booking.snacks}" class="badge" style="background:#FFFBEB;color:#B45309"
+                              th:text="${sn.name + ' ×' + sn.quantity}">Combo</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <h3 class="panel-title">Thanh toán</h3>
+                    <p class="panel-sub">Chi tiết hoá đơn</p>
+                </div>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="detail-row"><dt>Tạm tính</dt><dd class="mono" th:text="${@fmt.vnd(booking.originalPrice)}">0 ₫</dd></div>
+                <div class="detail-row"><dt>Giảm giá</dt><dd class="mono" style="color:#059669" th:text="'-' + ${@fmt.vnd(booking.discountAmount)}">0 ₫</dd></div>
+                <div class="detail-row" style="border-bottom:0">
+                    <dt class="font-bold" style="color:var(--ink)">Tổng cộng</dt>
+                    <dd class="mono font-black" style="font-size:20px;color:var(--accent)" th:text="${@fmt.vnd(booking.totalPrice)}">0 ₫</dd>
+                </div>
+
+                <div th:if="${booking.qrCode}" class="pt-3 text-center">
+                    <p class="text-xs mb-2" style="color:var(--ink-3)">Mã VietQR</p>
+                    <img th:src="${booking.qrCode}" alt="VietQR" class="mx-auto rounded-lg" style="max-width:200px">
+                </div>
+                <a th:if="${booking.checkoutUrl}" th:href="${booking.checkoutUrl}" target="_blank" rel="noreferrer"
+                   class="btn-quiet w-full justify-center">
+                    <i data-lucide="external-link" style="width:14px;height:14px"></i>
+                    Mở trang thanh toán
+                </a>
+            </div>
+        </section>
     </div>
 </div>
 </body>

@@ -83,6 +83,123 @@ const layLichChieu = async ({ movieId, cinemaId, date, keyword }) => {
     return Array.from(mapRap.values());
 };
 
+// Hàm thống kê tỷ lệ lấp đầy ghế theo rạp + từng suất chiếu
+const layTyLeLapDay = async ({ mode, date, month, year, cinemaId }) => {
+    const selectedMode = mode || 'day';
+    const allowedModes = ['day', 'month', 'year'];
+    if (!allowedModes.includes(selectedMode)) {
+        throw new Error('Chế độ thời gian không hợp lệ');
+    }
+
+    const query = { mode: selectedMode };
+    let label = '';
+
+    if (selectedMode === 'day') {
+        if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            throw new Error('Ngày không hợp lệ (định dạng YYYY-MM-DD)');
+        }
+        query.date = date;
+        const [y, m, d] = date.split('-');
+        label = `${d}/${m}/${y}`;
+    } else if (selectedMode === 'month') {
+        if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+            throw new Error('Tháng không hợp lệ (định dạng YYYY-MM)');
+        }
+        query.month = month;
+        const [y, m] = month.split('-');
+        label = `Tháng ${m}/${y}`;
+    } else {
+        if (!year || !/^\d{4}$/.test(String(year))) {
+            throw new Error('Năm không hợp lệ (định dạng YYYY)');
+        }
+        query.year = Number(year);
+        label = `Năm ${year}`;
+    }
+
+    if (cinemaId !== undefined && cinemaId !== null && cinemaId !== '') {
+        if (isNaN(cinemaId)) {
+            throw new Error('ID rạp không hợp lệ');
+        }
+        query.cinemaId = Number(cinemaId);
+    }
+
+    const { cinemas, showtimes, timeSlots } = await showtimeModel.thongKeTyLeLapDay(query);
+
+    const tinhTyLe = (bookedSeats, totalSeats) => {
+        if (!totalSeats || totalSeats <= 0) return 0;
+        return Math.round((bookedSeats / totalSeats) * 1000) / 10;
+    };
+
+    const normalizedCinemas = cinemas.map((row) => {
+        const showtimeCount = Number(row.showtime_count);
+        const totalSeats = Number(row.total_seats);
+        const bookedSeats = Number(row.booked_seats);
+        return {
+            cinema_id: row.cinema_id,
+            cinema_name: row.cinema_name,
+            showtime_count: showtimeCount,
+            total_seats: totalSeats,
+            booked_seats: bookedSeats,
+            occupancy: tinhTyLe(bookedSeats, totalSeats)
+        };
+    }).sort((a, b) => b.occupancy - a.occupancy || b.booked_seats - a.booked_seats);
+
+    const normalizedShowtimes = showtimes.map((row) => {
+        const capacity = Number(row.capacity);
+        const bookedSeats = Number(row.booked_seats);
+        return {
+            showtime_id: row.showtime_id,
+            movie_id: row.movie_id,
+            movie_title: row.movie_title,
+            poster_url: row.poster_url,
+            start_time: row.start_time,
+            end_time: row.end_time,
+            room_id: row.room_id,
+            room_name: row.room_name,
+            capacity,
+            booked_seats: bookedSeats,
+            available_seats: Math.max(capacity - bookedSeats, 0),
+            cinema_id: row.cinema_id,
+            cinema_name: row.cinema_name,
+            occupancy: tinhTyLe(bookedSeats, capacity)
+        };
+    });
+
+    const slotOrder = ['09:00', '12:00', '15:00', '18:00', '21:00'];
+    const slotMap = new Map(timeSlots.map((row) => [row.slot, row]));
+    const normalizedTimeSlots = slotOrder.map((slot) => {
+        const row = slotMap.get(slot);
+        const showtimeCount = row ? Number(row.showtime_count) : 0;
+        const totalSeats = row ? Number(row.total_seats) : 0;
+        const bookedSeats = row ? Number(row.booked_seats) : 0;
+        return {
+            slot,
+            showtime_count: showtimeCount,
+            total_seats: totalSeats,
+            booked_seats: bookedSeats,
+            occupancy: tinhTyLe(bookedSeats, totalSeats)
+        };
+    });
+
+    const tongSuat = normalizedCinemas.reduce((sum, row) => sum + row.showtime_count, 0);
+    const tongGhe = normalizedCinemas.reduce((sum, row) => sum + row.total_seats, 0);
+    const gheDaBan = normalizedCinemas.reduce((sum, row) => sum + row.booked_seats, 0);
+
+    return {
+        mode: selectedMode,
+        label,
+        summary: {
+            showtime_count: tongSuat,
+            total_seats: tongGhe,
+            booked_seats: gheDaBan,
+            occupancy: tinhTyLe(gheDaBan, tongGhe)
+        },
+        cinemas: normalizedCinemas,
+        time_slots: normalizedTimeSlots,
+        showtimes: normalizedShowtimes
+    };
+};
+
 // Hàm lấy sơ đồ ghế của một suất chiếu (kèm giá từng ghế theo member_price + phụ thu sweetbox 20k)
 const laySoDoGhe = async (showtimeId) => {
     if (isNaN(showtimeId)) {
@@ -127,5 +244,6 @@ const laySoDoGhe = async (showtimeId) => {
 
 module.exports = {
     layLichChieu,
-    laySoDoGhe
+    laySoDoGhe,
+    layTyLeLapDay
 };

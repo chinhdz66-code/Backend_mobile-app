@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Chi tiết rạp', 'Phòng chiếu và lịch chiếu sắp tới', 'cinemas', ~{::content})}">
+<body>
+<div th:fragment="content" class="space-y-5">
+
+    <div th:if="${error}" class="text-xs px-4 py-3 rounded-lg" style="background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C" th:text="${error}"></div>
+
+    <a th:href="@{/cinemas}" class="inline-flex items-center gap-1.5 text-xs font-semibold" style="color:#9A6060">
+        <i data-lucide="arrow-left" style="width:14px;height:14px"></i> Danh sách rạp
+    </a>
+
+    <section class="page-intro">
+        <div class="intro-top">
+            <div class="min-w-0">
+                <p class="eyebrow">Cụm rạp</p>
+                <h2 class="intro-title" th:text="${cinema != null ? cinema.name : 'Rạp #' + cinemaId}">Rạp</h2>
+                <p class="text-xs mt-1" style="color:var(--ink-3)" th:text="${cinema != null ? cinema.address : ''}"></p>
+            </div>
+            <div class="intro-actions">
+                <a th:href="@{/showtimes(cinema=${cinemaId})}" class="btn-quiet">
+                    <i data-lucide="calendar-days" style="width:15px;height:15px"></i>
+                    Lịch theo ngày
+                </a>
+            </div>
+        </div>
+        <div class="intro-perf">
+            <span class="intro-live mono">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span th:text="${totalRooms}">0</span> phòng chiếu
+            </span>
+            <span class="intro-date mono" th:text="${totalShowtimes} + ' suất chiếu sắp tới'">0 suất chiếu</span>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <article class="stat">
+            <p class="stat-label">Phòng chiếu</p>
+            <p class="stat-value mono" th:text="${totalRooms}">0</p>
+            <p class="stat-meta">Đang có lịch</p>
+        </article>
+        <article class="stat">
+            <p class="stat-label">Suất chiếu</p>
+            <p class="stat-value mono" th:text="${totalShowtimes}">0</p>
+            <p class="stat-meta">Sắp tới</p>
+        </article>
+        <article class="stat">
+            <p class="stat-label">Hotline</p>
+            <p class="stat-value mono" style="font-size:20px" th:text="${cinema != null and cinema.hotline != null ? cinema.hotline : '—'}">—</p>
+            <p class="stat-meta">Đường dây nóng</p>
+        </article>
+        <article class="stat">
+            <p class="stat-label">Mã rạp</p>
+            <p class="stat-value mono" th:text="'#' + ${cinemaId}">#1</p>
+            <p class="stat-meta">Định danh hệ thống</p>
+        </article>
+    </div>
+
+    <section class="card table-card">
+        <div class="panel-head">
+            <div>
+                <h3 class="panel-title">Phòng chiếu</h3>
+                <p class="panel-sub">Tổng hợp từ các suất chiếu sắp tới</p>
+            </div>
+            <p class="panel-meta mono"><span th:text="${totalRooms}">0</span> phòng</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="cqs-table">
+                <thead>
+                <tr>
+                    <th>Phòng</th>
+                    <th class="text-center">Sức chứa</th>
+                    <th class="text-center">Suất chiếu sắp tới</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(rooms)}">
+                    <td colspan="3">
+                        <div class="empty-state">
+                            <i data-lucide="door-open"></i>
+                            <span>Chưa có phòng nào có lịch chiếu</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:each="room : ${rooms}">
+                    <td class="font-semibold" style="color:var(--ink)" th:text="${room.roomName}">Phòng</td>
+                    <td class="text-center mono" style="color:var(--ink-2)" th:text="${room.capacity != null ? room.capacity : '—'}">—</td>
+                    <td class="text-center mono" style="color:var(--ink-2)" th:text="${room.showtimeCount}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card table-card">
+        <div class="panel-head">
+            <div>
+                <h3 class="panel-title">Lịch chiếu sắp tới</h3>
+                <p class="panel-sub">Hiển thị <span class="mono" th:text="${shownShowtimes}">0</span> / <span class="mono" th:text="${totalShowtimes}">0</span> suất gần nhất</p>
+            </div>
+            <p class="panel-meta mono">Bấm “Sơ đồ ghế” để xem trạng thái</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="cqs-table">
+                <thead>
+                <tr>
+                    <th>Phim</th>
+                    <th>Phòng</th>
+                    <th>Bắt đầu</th>
+                    <th>Kết thúc</th>
+                    <th class="text-center">Ghế trống</th>
+                    <th class="text-right">Giá thành viên</th>
+                    <th class="text-right">Sơ đồ</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(showtimes)}">
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <i data-lucide="clock"></i>
+                            <span>Chưa có suất chiếu sắp tới</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:each="s : ${showtimes}">
+                    <td class="cell-film max-w-[260px] truncate" th:text="${s.movieTitle}">Phim</td>
+                    <td style="color:var(--ink-2)" th:text="${s.roomName}">Phòng</td>
+                    <td class="mono" style="color:var(--ink-2);white-space:nowrap"
+                        th:text="${@fmt.dateTime(s.startTime)}">—</td>
+                    <td class="mono" style="color:var(--ink-3);white-space:nowrap"
+                        th:text="${@fmt.time(s.endTime)}">—</td>
+                    <td class="text-center mono" style="color:var(--ink-2)">
+                        <span th:text="${s.availableSeats}">0</span><span style="color:var(--ink-3)">/<span th:text="${s.capacity}">0</span></span>
+                    </td>
+                    <td class="text-right mono" style="color:var(--ink-2)" th:text="${@fmt.vnd(s.memberPrice)}">0 ₫</td>
+                    <td class="text-right">
+                        <button type="button" class="btn-quiet" style="padding:6px 10px"
+                                th:attr="data-seat-showtime=${s.showtimeId}">
+                            <i data-lucide="armchair" style="width:14px;height:14px"></i>
+                            Sơ đồ ghế
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div th:replace="~{fragments/seat-modal :: seatModal}"></div>
+</div>
+</body>
+</html>

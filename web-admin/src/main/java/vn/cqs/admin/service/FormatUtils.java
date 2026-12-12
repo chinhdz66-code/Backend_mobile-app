@@ -18,6 +18,8 @@ public class FormatUtils {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter WEEKDAY_FMT = DateTimeFormatter.ofPattern("EEEE", VN);
 
     public String vnd(BigDecimal amount) {
         if (amount == null) {
@@ -41,5 +43,24 @@ public class FormatUtils {
 
     public String dateTime(Instant value) {
         return value == null ? "—" : dateTime(LocalDateTime.ofInstant(value, ZONE));
+    }
+
+    public String time(Instant value) {
+        return value == null ? "—" : value.atZone(ZONE).toLocalTime().format(TIME_FMT);
+    }
+
+    public String weekday(Instant value) {
+        return value == null ? "—" : value.atZone(ZONE).format(WEEKDAY_FMT);
+    }
+
+    public String isoDate(String value) {
+        if (value == null || value.isBlank()) {
+            return "—";
+        }
+        try {
+            return LocalDate.parse(value.trim()).format(DATE_FMT);
+        } catch (Exception ex) {
+            return value;
+        }
     }
 }

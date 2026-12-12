@@ -1,44 +1,61 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('Rạp & Phòng chiếu', 'Quản lý cụm rạp, phòng và sơ đồ ghế', 'cinemas', ~{::content})}">
+      th:replace="~{fragments/layout :: layout('Rạp & Phòng chiếu', 'Cụm rạp và phòng chiếu của hệ thống', 'cinemas', ~{::content})}">
 <body>
 <div th:fragment="content" class="space-y-5">
-    <div class="card px-6 py-5 flex items-center gap-4" style="background:linear-gradient(135deg,#1A0A0A,#3D0A14);border:none">
-        <i data-lucide="building-2" style="width:32px;height:32px;color:#C8102E"></i>
-        <div>
-            <h2 class="text-lg font-black text-white">Rạp &amp; Phòng chiếu</h2>
-            <p class="text-xs" style="color:#D4A0A8">Trang này đang được phát triển</p>
+
+    <div th:if="${error}" class="text-xs px-4 py-3 rounded-lg" style="background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C" th:text="${error}"></div>
+
+    <section class="page-intro">
+        <div class="intro-top">
+            <div class="min-w-0">
+                <p class="eyebrow">Hệ thống rạp</p>
+                <h2 class="intro-title">Rạp &amp; Phòng chiếu</h2>
+            </div>
         </div>
+        <div class="intro-perf">
+            <span class="intro-live mono">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span th:text="${totalCinemas}">0</span> cụm rạp
+            </span>
+            <span class="intro-date mono">CQS Cinema</span>
+        </div>
+    </section>
+
+    <div th:if="${#lists.isEmpty(cinemas)}" class="card px-6 py-12 text-center">
+        <i data-lucide="building-2" style="width:44px;height:44px;color:#E8DCDC;margin:0 auto 12px"></i>
+        <p class="font-semibold text-sm" style="color:#B8A0A0">Chưa có cụm rạp nào</p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="card p-6 text-center">
-            <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style="background:#C8102E18">
-                <i data-lucide="building-2" style="width:22px;height:22px;color:#C8102E"></i>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <article th:each="c : ${cinemas}" class="card p-5 flex flex-col gap-4">
+            <div class="flex items-start gap-3">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+                     style="background:#C8102E14">
+                    <i data-lucide="building-2" style="width:20px;height:20px;color:#C8102E"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="font-black truncate" style="color:#1A0A0A" th:text="${c.name}">Rạp</p>
+                    <p class="text-xs mt-0.5" style="color:#9A6060" th:text="${c.address}">Địa chỉ</p>
+                </div>
             </div>
-            <p class="font-bold text-sm mb-1" style="color:#1A0A0A">Cụm rạp</p>
-            <p class="text-xs" style="color:#9A6060">Thêm/sửa/xóa cụm rạp CQS Cinema theo thành phố</p>
-        </div>
-        <div class="card p-6 text-center">
-            <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style="background:#7C3AED18">
-                <i data-lucide="rows-3" style="width:22px;height:22px;color:#7C3AED"></i>
-            </div>
-            <p class="font-bold text-sm mb-1" style="color:#1A0A0A">Phòng chiếu</p>
-            <p class="text-xs" style="color:#9A6060">Quản lý phòng 2D, 3D, IMAX của từng rạp</p>
-        </div>
-        <div class="card p-6 text-center">
-            <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style="background:#05966918">
-                <i data-lucide="armchair" style="width:22px;height:22px;color:#059669"></i>
-            </div>
-            <p class="font-bold text-sm mb-1" style="color:#1A0A0A">Sơ đồ ghế</p>
-            <p class="text-xs" style="color:#9A6060">Xem trực quan ma trận ghế Thường / VIP / Sweetbox</p>
-        </div>
-    </div>
 
-    <div class="card px-6 py-10 text-center">
-        <i data-lucide="building-2" style="width:48px;height:48px;color:#E8DCDC;margin:0 auto 12px"></i>
-        <p class="font-black text-sm" style="color:#B8A0A0">Đang phát triển — Coming soon</p>
-        <p class="text-xs mt-1" style="color:#D4C0C0">Chức năng sẽ sớm được cập nhật</p>
+            <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs" style="color:#5A3A3A">
+                <span class="inline-flex items-center gap-1.5" th:if="${c.hotline}">
+                    <i data-lucide="phone" style="width:13px;height:13px;color:#9A6060"></i>
+                    <span class="mono" th:text="${c.hotline}">1900</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5" th:if="${c.latitude != null and c.longitude != null}">
+                    <i data-lucide="map-pin" style="width:13px;height:13px;color:#9A6060"></i>
+                    <span class="mono" th:text="${c.latitude + ', ' + c.longitude}">10.7, 106.6</span>
+                </span>
+            </div>
+
+            <a th:href="@{/cinemas/{id}(id=${c.cinemaId})}" class="btn-quiet justify-center mt-auto">
+                <i data-lucide="door-open" style="width:15px;height:15px"></i>
+                Phòng &amp; lịch chiếu
+            </a>
+        </article>
     </div>
 </div>
 </body>

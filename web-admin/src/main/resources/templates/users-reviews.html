@@ -33,6 +33,30 @@
         </div>
     </div>
 
+    <form th:action="@{/users-reviews}" method="get" class="flex flex-wrap items-center gap-3">
+        <div class="relative flex-1 min-w-[180px] max-w-sm">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2" style="width:14px;height:14px;color:#B8A0A0"></i>
+            <input name="q" th:value="${q}" placeholder="Tìm tên, email, SĐT…" class="input pl-9" style="background:#fff">
+        </div>
+        <select name="role" class="input" style="width:auto;background:#fff">
+            <option value="">Mọi vai trò</option>
+            <option value="admin" th:selected="${roleFilter == 'admin'}">Admin</option>
+            <option value="user" th:selected="${roleFilter == 'user'}">User</option>
+        </select>
+        <select name="movie" class="input" style="width:auto;background:#fff">
+            <option value="">Mọi phim</option>
+            <option th:each="m : ${movies}" th:value="${m.movieId}" th:selected="${movieFilter != null and movieFilter == m.movieId}"
+                    th:text="${m.title}">Phim</option>
+        </select>
+        <select name="rating" class="input" style="width:auto;background:#fff">
+            <option value="">Mọi số sao</option>
+            <option th:each="i : ${#numbers.sequence(5, 1, -1)}" th:value="${i}" th:selected="${ratingFilter != null and ratingFilter == i}"
+                    th:text="${i + ' sao'}">5 sao</option>
+        </select>
+        <button type="submit" class="btn-quiet">Lọc</button>
+        <a th:href="@{/users-reviews}" class="text-xs font-semibold" style="color:#9A6060">Xoá lọc</a>
+    </form>
+
     <div class="card">
         <div class="flex items-center justify-between px-6 py-4" style="border-bottom:1px solid #FFF0F0">
             <div>

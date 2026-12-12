@@ -65,7 +65,8 @@
                         </div>
                     </td>
                     <td class="max-w-[240px]">
-                        <p class="font-bold truncate" style="color:#1A0A0A" th:text="${m.title}">Phim</p>
+                        <a th:href="@{/movies/{id}(id=${m.movieId})}" class="font-bold truncate hover:underline"
+                           style="color:#1A0A0A;display:block" th:text="${m.title}">Phim</a>
                         <a th:if="${m.trailerUrl}" th:href="${m.trailerUrl}" target="_blank" rel="noreferrer"
                            class="text-xs flex items-center gap-1 mt-0.5 hover:underline" style="color:#C8102E">
                             <i data-lucide="external-link" style="width:10px;height:10px"></i> Xem trailer
