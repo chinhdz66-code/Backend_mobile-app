@@ -29,7 +29,7 @@ public class BookingDetailDto {
     private String qrCode;
     private String checkoutUrl;
     private Instant expiresAt;
-    private Instant paidAt;
+    private String paidAt;
     private Instant createdAt;
 
     private Instant startTime;

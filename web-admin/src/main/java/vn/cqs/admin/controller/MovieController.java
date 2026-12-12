@@ -6,12 +6,18 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.cqs.admin.dto.MovieDto;
 import vn.cqs.admin.dto.ReviewDto;
+import vn.cqs.admin.security.CurrentUser;
+import vn.cqs.admin.service.BackendApiException;
 import vn.cqs.admin.service.BackendApiClient;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/movies")
@@ -89,5 +95,92 @@ public class MovieController {
             model.addAttribute("error", "Không tải được thông tin phim: " + ex.getMessage());
         }
         return "movie-detail";
+    }
+
+    @PostMapping("/create")
+    public String createMovie(
+            @RequestParam("title") String title,
+            @RequestParam("status") String status,
+            @RequestParam(value = "genre", required = false) String genre,
+            @RequestParam("releaseDate") String releaseDate,
+            @RequestParam(value = "ageRating", required = false) String ageRating,
+            @RequestParam(value = "durationMinutes", required = false) Integer durationMinutes,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam(value = "posterUrl", required = false) String posterUrl,
+            RedirectAttributes redirectAttributes
+    ) {
+        String token = CurrentUser.token();
+        if (token == null) {
+            redirectAttributes.addFlashAttribute("error", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+            return "redirect:/movies";
+        }
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("title", title);
+            payload.put("status", status);
+            payload.put("genre", genre);
+            payload.put("release_date", releaseDate);
+            payload.put("age_rating", ageRating);
+            payload.put("duration_minutes", durationMinutes);
+            payload.put("description", description);
+            payload.put("poster_url", posterUrl);
+            apiClient.createMovie(payload, token);
+            redirectAttributes.addFlashAttribute("success", "Đã tạo phim " + title);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("error", "Tạo phim thất bại: " + ex.getMessage());
+        }
+        return "redirect:/movies";
+    }
+
+    @PostMapping("/{id}/update")
+    public String updateMovie(
+            @PathVariable("id") long id,
+            @RequestParam("title") String title,
+            @RequestParam("status") String status,
+            @RequestParam(value = "genre", required = false) String genre,
+            @RequestParam("releaseDate") String releaseDate,
+            @RequestParam(value = "ageRating", required = false) String ageRating,
+            @RequestParam(value = "durationMinutes", required = false) Integer durationMinutes,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam(value = "posterUrl", required = false) String posterUrl,
+            RedirectAttributes redirectAttributes
+    ) {
+        String token = CurrentUser.token();
+        if (token == null) {
+            redirectAttributes.addFlashAttribute("error", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+            return "redirect:/movies";
+        }
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("title", title);
+            payload.put("status", status);
+            payload.put("genre", genre);
+            payload.put("release_date", releaseDate);
+            payload.put("age_rating", ageRating);
+            payload.put("duration_minutes", durationMinutes);
+            payload.put("description", description);
+            payload.put("poster_url", posterUrl);
+            apiClient.updateMovie(id, payload, token);
+            redirectAttributes.addFlashAttribute("success", "Đã cập nhật phim " + title);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("error", "Cập nhật phim thất bại: " + ex.getMessage());
+        }
+        return "redirect:/movies";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String deleteMovie(@PathVariable("id") long id, RedirectAttributes redirectAttributes) {
+        String token = CurrentUser.token();
+        if (token == null) {
+            redirectAttributes.addFlashAttribute("error", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+            return "redirect:/movies";
+        }
+        try {
+            apiClient.deleteMovie(id, token);
+            redirectAttributes.addFlashAttribute("success", "Đã xóa phim #" + id);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("error", "Xóa phim thất bại: " + ex.getMessage());
+        }
+        return "redirect:/movies";
     }
 }

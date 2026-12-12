@@ -18,6 +18,7 @@ import vn.cqs.admin.dto.OccupancyQuery;
 import vn.cqs.admin.dto.OccupancyReportDto;
 import vn.cqs.admin.dto.PromotionDto;
 import vn.cqs.admin.dto.ReviewDto;
+import vn.cqs.admin.dto.RoomDto;
 import vn.cqs.admin.dto.RevenueQuery;
 import vn.cqs.admin.dto.RevenueReportDto;
 import vn.cqs.admin.dto.SeatMapDto;
@@ -68,6 +69,31 @@ public class BackendApiClient {
         return unwrapList(response);
     }
 
+    public List<MovieDto> listAllMovies(String token) {
+        ApiEnvelope<List<MovieDto>> response = get("/api/movies/all", token,
+                new ParameterizedTypeReference<ApiEnvelope<List<MovieDto>>>() {
+                });
+        return unwrapList(response);
+    }
+
+    public MovieDto createMovie(Map<String, Object> payload, String token) {
+        ApiEnvelope<MovieDto> response = post("/api/movies", payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<MovieDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public MovieDto updateMovie(long movieId, Map<String, Object> payload, String token) {
+        ApiEnvelope<MovieDto> response = put("/api/movies/" + movieId, payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<MovieDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public void deleteMovie(long movieId, String token) {
+        delete("/api/movies/" + movieId, token);
+    }
+
     public MovieDto getMovie(long movieId) {
         ApiEnvelope<MovieDto> response = get("/api/movies/" + movieId, null,
                 new ParameterizedTypeReference<ApiEnvelope<MovieDto>>() {
@@ -82,11 +108,59 @@ public class BackendApiClient {
         return unwrapList(response);
     }
 
+    public void banUser(long userId, String token) {
+        put("/api/users/" + userId + "/ban", Map.of(), token,
+                new ParameterizedTypeReference<ApiEnvelope<Object>>() {
+                });
+    }
+
+    public void unbanUser(long userId, String token) {
+        put("/api/users/" + userId + "/unban", Map.of(), token,
+                new ParameterizedTypeReference<ApiEnvelope<Object>>() {
+                });
+    }
+
+    public UserDto createUser(Map<String, Object> payload, String token) {
+        ApiEnvelope<UserDto> response = post("/api/users/create", payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<UserDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public UserDto updateUser(long userId, Map<String, Object> payload, String token) {
+        ApiEnvelope<UserDto> response = put("/api/users/" + userId + "/update", payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<UserDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public void deleteUser(long userId, String token) {
+        delete("/api/users/" + userId, token);
+    }
+
     public List<ReviewDto> listReviews(long movieId) {
         ApiEnvelope<List<ReviewDto>> response = get("/api/reviews/movie/" + movieId, null,
                 new ParameterizedTypeReference<ApiEnvelope<List<ReviewDto>>>() {
                 });
         return unwrapList(response);
+    }
+
+    public List<ReviewDto> listAllReviews(String token) {
+        ApiEnvelope<List<ReviewDto>> response = get("/api/reviews", token,
+                new ParameterizedTypeReference<ApiEnvelope<List<ReviewDto>>>() {
+                });
+        return unwrapList(response);
+    }
+
+    public ReviewDto updateReview(long reviewId, Map<String, Object> payload, String token) {
+        ApiEnvelope<ReviewDto> response = put("/api/reviews/" + reviewId, payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<ReviewDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public void deleteReview(long reviewId, String token) {
+        delete("/api/reviews/" + reviewId, token);
     }
 
     public List<CinemaDto> listCinemas() {
@@ -101,6 +175,24 @@ public class BackendApiClient {
                 new ParameterizedTypeReference<ApiEnvelope<CinemaDto>>() {
                 });
         return response == null ? null : response.getDuLieu();
+    }
+
+    public CinemaDto createCinema(Map<String, Object> payload, String token) {
+        ApiEnvelope<CinemaDto> response = post("/api/cinemas", payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<CinemaDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public CinemaDto updateCinema(long cinemaId, Map<String, Object> payload, String token) {
+        ApiEnvelope<CinemaDto> response = put("/api/cinemas/" + cinemaId, payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<CinemaDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public void deleteCinema(long cinemaId, String token) {
+        delete("/api/cinemas/" + cinemaId, token);
     }
 
     public List<CinemaShowtimeGroupDto> listShowtimes(String date, Long cinemaId, String keyword) {
@@ -118,6 +210,38 @@ public class BackendApiClient {
                 new ParameterizedTypeReference<ApiEnvelope<Object>>() {
                 });
         return normalizeShowtimeGroups(response == null ? null : response.getDuLieu(), cinemaId);
+    }
+
+    public List<RoomDto> listRooms() {
+        ApiEnvelope<List<RoomDto>> response = get("/api/showtimes/rooms", null,
+                new ParameterizedTypeReference<ApiEnvelope<List<RoomDto>>>() {
+                });
+        return unwrapList(response);
+    }
+
+    public List<ShowtimeDto> listAllShowtimes(String token) {
+        ApiEnvelope<List<ShowtimeDto>> response = get("/api/showtimes/all", token,
+                new ParameterizedTypeReference<ApiEnvelope<List<ShowtimeDto>>>() {
+                });
+        return unwrapList(response);
+    }
+
+    public ShowtimeDto createShowtime(Map<String, Object> payload, String token) {
+        ApiEnvelope<ShowtimeDto> response = post("/api/showtimes", payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<ShowtimeDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public ShowtimeDto updateShowtime(long showtimeId, Map<String, Object> payload, String token) {
+        ApiEnvelope<ShowtimeDto> response = put("/api/showtimes/" + showtimeId, payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<ShowtimeDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public void deleteShowtime(long showtimeId, String token) {
+        delete("/api/showtimes/" + showtimeId, token);
     }
 
     private List<CinemaShowtimeGroupDto> normalizeShowtimeGroups(Object data, Long cinemaId) {
@@ -246,6 +370,24 @@ public class BackendApiClient {
         return unwrapList(response);
     }
 
+    public SnackDto createSnack(Map<String, Object> payload, String token) {
+        ApiEnvelope<SnackDto> response = post("/api/snacks", payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<SnackDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public SnackDto updateSnack(long snackId, Map<String, Object> payload, String token) {
+        ApiEnvelope<SnackDto> response = put("/api/snacks/" + snackId, payload, token,
+                new ParameterizedTypeReference<ApiEnvelope<SnackDto>>() {
+                });
+        return response == null ? null : response.getDuLieu();
+    }
+
+    public void deleteSnack(long snackId, String token) {
+        delete("/api/snacks/" + snackId, token);
+    }
+
     public List<PromotionDto> listPromotions() {
         ApiEnvelope<List<PromotionDto>> response = get("/api/promotions", null,
                 new ParameterizedTypeReference<ApiEnvelope<List<PromotionDto>>>() {
@@ -319,6 +461,10 @@ public class BackendApiClient {
                 new ParameterizedTypeReference<ApiEnvelope<OccupancyReportDto>>() {
                 });
         return response == null ? null : response.getDuLieu();
+    }
+
+    public void cancelBookingAdmin(long bookingId, String token) {
+        delete("/api/bookings/" + bookingId + "/cancel", token);
     }
 
     public BookingDetailDto getBooking(long bookingId, String token) {

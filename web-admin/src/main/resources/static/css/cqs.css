@@ -102,6 +102,7 @@ body {
   font-weight: 500;
   border-radius: var(--r-md);
   border: 1px solid transparent;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s var(--ease), transform 0.1s var(--ease);
 }
@@ -123,6 +124,7 @@ body {
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
 }
@@ -856,6 +858,18 @@ body {
 }
 .revenue-filter select:focus,
 .revenue-filter input:focus { border-color: rgba(200, 16, 46, 0.45); }
+
+select,
+select.input,
+.revenue-filter select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 32px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px 14px !important;
+}
 
 .revenue-chart-wrap {
   display: flex;

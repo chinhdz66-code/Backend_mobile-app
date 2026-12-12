@@ -17,6 +17,7 @@
                     <i data-lucide="calendar-check" style="width:15px;height:15px"></i>
                     Hôm nay
                 </a>
+                <button type="button" class="btn-cqs" onclick="openShowtimeModal()">Thêm suất chiếu</button>
             </div>
         </div>
         <div class="intro-perf">
@@ -109,11 +110,18 @@
                     <td class="text-right mono" style="color:var(--ink-2)" th:text="${@fmt.vnd(s.basePrice)}">0 ₫</td>
                     <td class="text-right mono" style="color:var(--ink-2)" th:text="${@fmt.vnd(s.memberPrice)}">0 ₫</td>
                     <td class="text-right">
-                        <button type="button" class="btn-quiet" style="padding:6px 10px"
-                                th:attr="data-seat-showtime=${s.showtimeId}">
-                            <i data-lucide="armchair" style="width:14px;height:14px"></i>
-                            Ghế
-                        </button>
+                        <div class="inline-flex items-center gap-1.5">
+                            <button type="button" class="btn-quiet" style="padding:6px 10px"
+                                    th:attr="data-seat-showtime=${s.showtimeId}">
+                                <i data-lucide="armchair" style="width:14px;height:14px"></i>
+                                Ghế
+                            </button>
+                            <button type="button" class="btn-quiet px-2.5 py-1 text-xs" onclick="editShowtimeFromBtn(this)"
+                                    th:attr="data-id=${s.showtimeId}, data-movie-id=${s.movieId}, data-room-id=${s.roomId}, data-base=${s.basePrice}, data-member=${s.memberPrice}, data-start=${s.startTime}, data-end=${s.endTime}">Sửa</button>
+                            <form th:action="@{/showtimes/{id}/delete(id=${s.showtimeId})}" method="post" onsubmit="return confirm('Xóa suất chiếu này?');">
+                                <button type="submit" class="btn-quiet px-2.5 py-1 text-xs" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA">Xóa</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
@@ -122,6 +130,119 @@
     </section>
 
     <div th:replace="~{fragments/seat-modal :: seatModal}"></div>
+
+    <!-- Modal Thêm / Sửa Suất chiếu -->
+    <div id="showtimeModal" class="seat-modal" aria-hidden="true">
+        <div class="seat-modal-backdrop" onclick="closeShowtimeModal()"></div>
+        <div class="seat-modal-panel" style="max-width:540px" role="dialog" aria-modal="true" aria-labelledby="showtimeModalTitle">
+            <header class="seat-modal-head mb-4">
+                <div>
+                    <p class="eyebrow">Suất chiếu</p>
+                    <h3 id="showtimeModalTitle" class="seat-modal-title">Thêm suất chiếu</h3>
+                </div>
+                <button type="button" class="icon-btn" onclick="closeShowtimeModal()" aria-label="Đóng">
+                    <i data-lucide="x" style="width:18px;height:18px"></i>
+                </button>
+            </header>
+
+            <form id="showtimeForm" th:action="@{/showtimes/create}" method="post" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="label" for="showtimeMovieId">Phim *</label>
+                        <select id="showtimeMovieId" name="movie_id" required class="input" style="background:#fff">
+                            <option value="">Chọn phim...</option>
+                            <option th:each="m : ${movies}" th:value="${m.movieId}" th:text="${m.title}">Phim</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label" for="showtimeRoomId">Phòng *</label>
+                        <select id="showtimeRoomId" name="room_id" required class="input" style="background:#fff">
+                            <option value="">Chọn phòng...</option>
+                            <option th:each="r : ${rooms}" th:value="${r.roomId}" th:text="${(r.cinemaName ?: '—') + ' · ' + (r.roomName ?: '—')}">Phòng</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label" for="showtimeStart">Giờ bắt đầu *</label>
+                        <input id="showtimeStart" name="start_time" required placeholder="YYYY-MM-DD HH:mm" class="input mono" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="showtimeEnd">Giờ kết thúc *</label>
+                        <input id="showtimeEnd" name="end_time" required placeholder="YYYY-MM-DD HH:mm" class="input mono" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="showtimeBasePrice">Giá gốc (₫) *</label>
+                        <input id="showtimeBasePrice" name="base_price" required type="number" step="any" placeholder="50000" class="input mono" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="showtimeMemberPrice">Giá thành viên (₫) *</label>
+                        <input id="showtimeMemberPrice" name="member_price" required type="number" step="any" placeholder="70000" class="input mono" style="background:#fff">
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" class="btn-quiet" onclick="closeShowtimeModal()">Hủy</button>
+                    <button type="submit" id="showtimeSubmitBtn" class="btn-cqs" style="padding:10px 18px">Lưu suất chiếu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+<script>
+(function () {
+    var modal = document.getElementById('showtimeModal');
+    var form = document.getElementById('showtimeForm');
+    var titleEl = document.getElementById('showtimeModalTitle');
+    var submitBtn = document.getElementById('showtimeSubmitBtn');
+
+    window.openShowtimeModal = function () {
+        form.action = '/showtimes/create';
+        titleEl.textContent = 'Thêm suất chiếu';
+        submitBtn.textContent = 'Tạo suất chiếu';
+        form.reset();
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+    };
+
+    // Chuyển mốc giờ ISO sang định dạng YYYY-MM-DD HH:mm theo giờ Việt Nam
+    function toInputDateTime(iso) {
+        if (!iso) return '';
+        var date = new Date(iso);
+        if (isNaN(date.getTime())) return iso;
+        var parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(date);
+        var map = {};
+        parts.forEach(function (p) { map[p.type] = p.value; });
+        return map.year + '-' + map.month + '-' + map.day + ' ' + map.hour + ':' + map.minute;
+    }
+
+    window.editShowtimeFromBtn = function (btn) {
+        var d = btn.dataset;
+        form.action = '/showtimes/' + d.id + '/update';
+        titleEl.textContent = 'Sửa suất chiếu #' + d.id;
+        submitBtn.textContent = 'Cập nhật';
+        document.getElementById('showtimeMovieId').value = d.movieId || '';
+        document.getElementById('showtimeRoomId').value = d.roomId || '';
+        document.getElementById('showtimeStart').value = toInputDateTime(d.start);
+        document.getElementById('showtimeEnd').value = toInputDateTime(d.end);
+        document.getElementById('showtimeBasePrice').value = d.base != null ? d.base : '';
+        document.getElementById('showtimeMemberPrice').value = d.member != null ? d.member : '';
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+    };
+
+    window.closeShowtimeModal = function () {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+    };
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeShowtimeModal();
+        }
+    });
+})();
+</script>
 </div>
 </body>
 </html>

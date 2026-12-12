@@ -82,8 +82,100 @@ const getSeatsByShowtime = async (req, res) => {
     }
 };
 
+
+// Lấy tất cả suất chiếu (Admin)
+const getAllShowtimesAdmin = async (req, res) => {
+    try {
+        const danhSach = await showtimeService.layTatCaSuatChieu();
+        res.status(200).json({
+            trangThai: "Thành công",
+            soLuong: danhSach.length,
+            duLieu: danhSach
+        });
+    } catch (error) {
+        res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+// Tạo suất chiếu mới (Admin)
+const createShowtime = async (req, res) => {
+    try {
+        const ketQua = await showtimeService.taoSuatChieu(req.body);
+        res.status(201).json({
+            trangThai: "Thành công",
+            thongBao: "Tạo suất chiếu thành công",
+            duLieu: ketQua
+        });
+    } catch (error) {
+        if (error.message === 'Không tìm thấy phim này' || error.message === 'Không tìm thấy phòng này') {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message.includes('trùng giờ')) {
+            return res.status(409).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+// Cập nhật suất chiếu (Admin)
+const updateShowtime = async (req, res) => {
+    try {
+        const ketQua = await showtimeService.capNhatSuatChieu(req.params.id, req.body);
+        res.status(200).json({
+            trangThai: "Thành công",
+            thongBao: "Cập nhật suất chiếu thành công",
+            duLieu: ketQua
+        });
+    } catch (error) {
+        if (error.message === 'Không tìm thấy suất chiếu này' || error.message === 'Không tìm thấy phim này' || error.message === 'Không tìm thấy phòng này') {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message.includes('trùng giờ')) {
+            return res.status(409).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+// Xóa suất chiếu (Admin)
+const deleteShowtime = async (req, res) => {
+    try {
+        const ketQua = await showtimeService.xoaSuatChieu(req.params.id);
+        res.status(200).json({
+            trangThai: "Thành công",
+            thongBao: "Đã xóa suất chiếu",
+            duLieu: ketQua
+        });
+    } catch (error) {
+        if (error.message === 'Không tìm thấy suất chiếu này') {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+
+// Lấy danh sách phòng kèm tên rạp (dùng cho dropdown ở trang quản trị)
+const getRooms = async (req, res) => {
+    try {
+        const danhSach = await showtimeService.layDanhSachPhong();
+        res.status(200).json({
+            trangThai: "Thành công",
+            soLuong: danhSach.length,
+            duLieu: danhSach
+        });
+    } catch (error) {
+        res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
 module.exports = {
     getShowtimes,
     getSeatsByShowtime,
-    getOccupancy
+    getOccupancy,
+    getRooms,
+    getAllShowtimesAdmin,
+    createShowtime,
+    updateShowtime,
+    deleteShowtime
 };

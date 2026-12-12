@@ -18,4 +18,14 @@ public class ReviewView {
     private Integer rating;
     private String comment;
     private Instant createdAt;
+    private Long reviewId;
+
+    // Constructor cũ (5 tham số) giữ nguyên để tương thích các chỗ đang dùng
+    public ReviewView(MovieDto movie, UserDto user, Integer rating, String comment, Instant createdAt) {
+        this.movie = movie;
+        this.user = user;
+        this.rating = rating;
+        this.comment = comment;
+        this.createdAt = createdAt;
+    }
 }

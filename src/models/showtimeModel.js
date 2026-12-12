@@ -224,9 +224,136 @@ const laySoDoGheTheoSuatChieu = async (showtimeId) => {
     return rows;
 };
 
+// Hàm lấy tất cả suất chiếu (dành cho Admin)
+const layTatCaSuatChieu = async () => {
+    const query = `
+        SELECT 
+            sh.showtime_id,
+            sh.movie_id,
+            m.title AS movie_title,
+            sh.room_id,
+            r.name AS room_name,
+            sh.start_time,
+            sh.end_time,
+            sh.base_price,
+            sh.member_price
+        FROM Showtimes sh
+        JOIN Movies m ON sh.movie_id = m.movie_id
+        JOIN Rooms r ON sh.room_id = r.room_id
+        ORDER BY sh.start_time ASC
+    `;
+    const [rows] = await pool.query(query);
+    return rows;
+};
+
+// Tìm suất chiếu theo ID
+const timSuatChieuTheoId = async (showtimeId) => {
+    const query = `
+        SELECT 
+            sh.showtime_id,
+            sh.movie_id,
+            m.title AS movie_title,
+            sh.room_id,
+            r.name AS room_name,
+            sh.start_time,
+            sh.end_time,
+            sh.base_price,
+            sh.member_price
+        FROM Showtimes sh
+        JOIN Movies m ON sh.movie_id = m.movie_id
+        JOIN Rooms r ON sh.room_id = r.room_id
+        WHERE sh.showtime_id = ?
+    `;
+    const [rows] = await pool.query(query, [showtimeId]);
+    return rows[0];
+};
+
+// Tạo suất chiếu mới
+const taoSuatChieu = async (data) => {
+    const query = `
+        INSERT INTO Showtimes (movie_id, room_id, start_time, end_time, base_price, member_price)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `;
+    const [result] = await pool.query(query, [
+        data.movie_id,
+        data.room_id,
+        data.start_time,
+        data.end_time,
+        data.base_price,
+        data.member_price
+    ]);
+    return result.insertId;
+};
+
+// Cập nhật suất chiếu
+const capNhatSuatChieu = async (showtimeId, data) => {
+    const query = `
+        UPDATE Showtimes
+        SET movie_id = ?, room_id = ?, start_time = ?, end_time = ?, base_price = ?, member_price = ?
+        WHERE showtime_id = ?
+    `;
+    const [result] = await pool.query(query, [
+        data.movie_id,
+        data.room_id,
+        data.start_time,
+        data.end_time,
+        data.base_price,
+        data.member_price,
+        showtimeId
+    ]);
+    return result.affectedRows > 0;
+};
+
+// Xóa suất chiếu
+const xoaSuatChieu = async (showtimeId) => {
+    const [result] = await pool.query(
+        `DELETE FROM Showtimes WHERE showtime_id = ?`,
+        [showtimeId]
+    );
+    return result.affectedRows > 0;
+};
+
+// Hàm kiểm tra suất chiếu trùng giờ trong cùng một phòng
+const kiemTraQueDo = async ({ room_id, start_time, end_time, excludeShowtimeId }) => {
+    const query = `
+        SELECT COUNT(*) AS total
+        FROM Showtimes
+        WHERE room_id = ?
+          AND showtime_id != ?
+          AND start_time < ?
+          AND end_time > ?
+    `;
+    const [rows] = await pool.query(query, [room_id, excludeShowtimeId || 0, end_time, start_time]);
+    return rows[0].total > 0;
+};
+
+// Hàm lấy danh sách phòng kèm tên rạp (dùng cho dropdown ở trang quản trị)
+const layDanhSachPhong = async () => {
+    const query = `
+        SELECT
+            r.room_id,
+            r.name AS room_name,
+            r.capacity,
+            c.cinema_id,
+            c.name AS cinema_name
+        FROM Rooms r
+        JOIN Cinemas c ON r.cinema_id = c.cinema_id
+        ORDER BY c.cinema_id ASC, r.room_id ASC
+    `;
+    const [rows] = await pool.query(query);
+    return rows;
+};
+
 module.exports = {
     layDanhSachSuatChieu,
     layThongTinSuatChieu,
     laySoDoGheTheoSuatChieu,
-    thongKeTyLeLapDay
+    thongKeTyLeLapDay,
+    layTatCaSuatChieu,
+    timSuatChieuTheoId,
+    taoSuatChieu,
+    capNhatSuatChieu,
+    xoaSuatChieu,
+    kiemTraQueDo,
+    layDanhSachPhong
 };

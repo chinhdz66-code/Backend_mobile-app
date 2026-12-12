@@ -35,6 +35,11 @@
         <button type="submit" class="px-4 py-2.5 rounded-xl border text-sm font-semibold" style="border-color:#E8DCDC;color:#5A3A3A;background:#fff">Tìm</button>
     </form>
 
+            <button type="button" onclick="openMovieModal()" class="btn-cqs" style="padding:8px 14px">
+                <i data-lucide="plus" style="width:15px;height:15px"></i>
+                Thêm phim
+            </button>
+
     <div class="card">
         <div class="overflow-x-auto">
             <table class="cqs-table">
@@ -46,11 +51,12 @@
                     <th class="text-center">T.lượng</th>
                     <th>Khởi chiếu</th>
                     <th class="text-center">Trạng thái</th>
+                    <th class="text-right">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(movies)}">
-                    <td colspan="6" class="text-center py-16">
+                    <td colspan="7" class="text-center py-16">
                         <i data-lucide="film" style="width:40px;height:40px;color:#E8DCDC;margin:0 auto 12px"></i>
                         <p class="font-semibold text-sm" style="color:#B8A0A0">Không tìm thấy phim nào</p>
                     </td>
@@ -84,6 +90,31 @@
                               th:classappend="${m.status == 'now_showing'} ? 'badge-showing' : 'badge-soon'"
                               th:text="${m.status == 'now_showing'} ? '🔴 Đang chiếu' : '🔵 Sắp chiếu'">🔵 Sắp chiếu</span>
                     </td>
+                    <td class="text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button type="button"
+                                    class="btn-quiet px-2.5 py-1 text-xs"
+                                    onclick="editMovieFromBtn(this)"
+                                    th:attr="data-id=${m.movieId},
+                                             data-title=${m.title},
+                                             data-status=${m.status},
+                                             data-genre=${m.genre},
+                                             data-date=${m.releaseDate},
+                                             data-age=${m.ageRating},
+                                             data-dur=${m.durationMinutes},
+                                             data-desc=${m.description},
+                                             data-poster=${m.posterUrl}">
+                                Sửa
+                            </button>
+                            <form th:action="@{/movies/{id}/delete(id=${m.movieId})}" method="post" class="inline"
+                                  onsubmit="return confirm('Xóa phim này?');">
+                                <button type="submit" class="px-2.5 py-1 text-xs rounded-lg font-semibold"
+                                        style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA">
+                                    Xóa
+                                </button>
+                            </form>
+                        </div>
+                    </td>
                 </tr>
                 </tbody>
             </table>
@@ -112,6 +143,117 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Thêm / Sửa Phim -->
+    <div id="movieModal" class="seat-modal" aria-hidden="true">
+        <div class="seat-modal-backdrop" onclick="closeMovieModal()"></div>
+        <div class="seat-modal-panel" style="max-width:560px" role="dialog" aria-modal="true" aria-labelledby="movieModalTitle">
+            <header class="seat-modal-head mb-4">
+                <div>
+                    <p class="eyebrow">Phim</p>
+                    <h3 id="movieModalTitle" class="seat-modal-title">Thêm phim</h3>
+                </div>
+                <button type="button" class="icon-btn" onclick="closeMovieModal()" aria-label="Đóng">
+                    <i data-lucide="x" style="width:18px;height:18px"></i>
+                </button>
+            </header>
+
+            <form id="movieForm" th:action="@{/movies/create}" method="post" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="label" for="movieTitle">Tên phim *</label>
+                        <input id="movieTitle" name="title" required class="input" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="movieStatus">Trạng thái *</label>
+                        <select id="movieStatus" name="status" class="input" style="background:#fff">
+                            <option value="now_showing">Đang chiếu</option>
+                            <option value="coming_soon">Sắp chiếu</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="label" for="movieGenre">Thể loại</label>
+                        <input id="movieGenre" name="genre" class="input" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="movieDate">Ngày khởi chiếu *</label>
+                        <input id="movieDate" name="releaseDate" type="date" required class="input mono" style="background:#fff">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="label" for="movieAge">Độ tuổi</label>
+                        <input id="movieAge" name="ageRating" type="number" min="1" max="99" class="input mono" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="movieDur">Thời lượng (phút)</label>
+                        <input id="movieDur" name="durationMinutes" type="number" min="1" class="input mono" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="moviePoster">Link poster (tùy chọn)</label>
+                        <input id="moviePoster" name="posterUrl" type="url" class="input" style="background:#fff">
+                    </div>
+                </div>
+                <div>
+                    <label class="label" for="movieDesc">Mô tả</label>
+                    <textarea id="movieDesc" name="description" rows="2" class="input" style="background:#fff;height:auto;padding-top:8px;padding-bottom:8px"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" class="btn-quiet" onclick="closeMovieModal()">Hủy</button>
+                    <button type="submit" id="movieSubmitBtn" class="btn-cqs" style="padding:10px 18px">Lưu phim</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var modal = document.getElementById('movieModal');
+            var form = document.getElementById('movieForm');
+            var titleEl = document.getElementById('movieModalTitle');
+            var submitBtn = document.getElementById('movieSubmitBtn');
+
+            window.openMovieModal = function () {
+                form.action = '/movies/create';
+                titleEl.textContent = 'Thêm phim';
+                submitBtn.textContent = 'Tạo phim';
+                form.reset();
+                document.getElementById('movieStatus').value = 'now_showing';
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+            };
+
+            window.editMovieFromBtn = function (btn) {
+                var d = btn.dataset;
+                form.action = '/movies/' + d.id + '/update';
+                titleEl.textContent = 'Sửa phim #' + d.id;
+                submitBtn.textContent = 'Cập nhật';
+                document.getElementById('movieTitle').value = d.title || '';
+                document.getElementById('movieStatus').value = d.status || 'now_showing';
+                document.getElementById('movieGenre').value = d.genre || '';
+                document.getElementById('movieDate').value = (d.date || '').substring(0, 10);
+                document.getElementById('movieAge').value = d.age != null ? d.age : '';
+                document.getElementById('movieDur').value = d.dur != null ? d.dur : '';
+                document.getElementById('moviePoster').value = d.poster || '';
+                document.getElementById('movieDesc').value = d.desc || '';
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+            };
+
+            window.closeMovieModal = function () {
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+            };
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('open')) {
+                    closeMovieModal();
+                }
+            });
+        })();
+    </script>
 </div>
 </body>
 </html>

@@ -22,6 +22,10 @@
         </div>
     </section>
 
+    <div class="flex justify-end">
+        <button type="button" class="btn-cqs" onclick="openCinemaModal()">Thêm rạp</button>
+    </div>
+
     <div th:if="${#lists.isEmpty(cinemas)}" class="card px-6 py-12 text-center">
         <i data-lucide="building-2" style="width:44px;height:44px;color:#E8DCDC;margin:0 auto 12px"></i>
         <p class="font-semibold text-sm" style="color:#B8A0A0">Chưa có cụm rạp nào</p>
@@ -51,12 +55,118 @@
                 </span>
             </div>
 
-            <a th:href="@{/cinemas/{id}(id=${c.cinemaId})}" class="btn-quiet justify-center mt-auto">
-                <i data-lucide="door-open" style="width:15px;height:15px"></i>
-                Phòng &amp; lịch chiếu
-            </a>
+            <div class="flex flex-wrap items-center gap-2 mt-auto">
+                <button type="button"
+                        class="btn-quiet px-2.5 py-1 text-xs"
+                        onclick="editCinemaFromBtn(this)"
+                        th:attr="data-id=${c.cinemaId},
+                                 data-name=${c.name},
+                                 data-address=${c.address},
+                                 data-hotline=${c.hotline},
+                                 data-latitude=${c.latitude},
+                                 data-longitude=${c.longitude}">
+                    Sửa
+                </button>
+                <form th:action="@{/cinemas/{id}/delete(id=${c.cinemaId})}" method="post" onsubmit="return confirm('Xóa rạp này?');">
+                    <button type="submit" class="btn-quiet px-2.5 py-1 text-xs" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA">
+                        Xóa
+                    </button>
+                </form>
+                <a th:href="@{/cinemas/{id}(id=${c.cinemaId})}" class="btn-quiet justify-center mt-auto">
+                    <i data-lucide="door-open" style="width:15px;height:15px"></i>
+                    Phòng &amp; lịch chiếu
+                </a>
+            </div>
         </article>
     </div>
+
+    <!-- Modal Thêm / Sửa Rạp -->
+    <div id="cinemaModal" class="seat-modal" aria-hidden="true">
+        <div class="seat-modal-backdrop" onclick="closeCinemaModal()"></div>
+        <div class="seat-modal-panel" style="max-width:540px" role="dialog" aria-modal="true" aria-labelledby="cinemaModalTitle">
+            <header class="seat-modal-head mb-4">
+                <div>
+                    <p class="eyebrow">Rạp</p>
+                    <h3 id="cinemaModalTitle" class="seat-modal-title">Thêm rạp</h3>
+                </div>
+                <button type="button" class="icon-btn" onclick="closeCinemaModal()" aria-label="Đóng">
+                    <i data-lucide="x" style="width:18px;height:18px"></i>
+                </button>
+            </header>
+
+            <form id="cinemaForm" th:action="@{/cinemas/create}" method="post" class="space-y-4">
+                <div>
+                    <label class="label" for="cinemaName">Tên rạp *</label>
+                    <input id="cinemaName" name="name" required placeholder="VD: CQS Nguyễn Hữu Trí" class="input" style="background:#fff">
+                </div>
+                <div>
+                    <label class="label" for="cinemaAddress">Địa chỉ *</label>
+                    <input id="cinemaAddress" name="address" required placeholder="Địa chỉ rạp" class="input" style="background:#fff">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="label" for="cinemaHotline">Số điện thoại</label>
+                        <input id="cinemaHotline" name="hotline" placeholder="1900..." class="input mono" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="cinemaLatitude">Vĩ độ</label>
+                        <input id="cinemaLatitude" name="latitude" type="number" step="any" placeholder="10.7" class="input mono" style="background:#fff">
+                    </div>
+                    <div>
+                        <label class="label" for="cinemaLongitude">Khoản độ</label>
+                        <input id="cinemaLongitude" name="longitude" type="number" step="any" placeholder="106.6" class="input mono" style="background:#fff">
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" class="btn-quiet" onclick="closeCinemaModal()">Hủy</button>
+                    <button type="submit" id="cinemaSubmitBtn" class="btn-cqs" style="padding:10px 18px">Lưu rạp</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+<script>
+(function () {
+    var modal = document.getElementById('cinemaModal');
+    var form = document.getElementById('cinemaForm');
+    var titleEl = document.getElementById('cinemaModalTitle');
+    var submitBtn = document.getElementById('cinemaSubmitBtn');
+
+    window.openCinemaModal = function () {
+        form.action = '/cinemas/create';
+        titleEl.textContent = 'Thêm rạp';
+        submitBtn.textContent = 'Tạo rạp';
+        form.reset();
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+    };
+
+    window.editCinemaFromBtn = function (btn) {
+        var d = btn.dataset;
+        form.action = '/cinemas/' + d.id + '/update';
+        titleEl.textContent = 'Sửa rạp #' + d.id;
+        submitBtn.textContent = 'Cập nhật';
+        document.getElementById('cinemaName').value = d.name || '';
+        document.getElementById('cinemaAddress').value = d.address || '';
+        document.getElementById('cinemaHotline').value = d.hotline || '';
+        document.getElementById('cinemaLatitude').value = d.latitude != null ? d.latitude : '';
+        document.getElementById('cinemaLongitude').value = d.longitude != null ? d.longitude : '';
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+    };
+
+    window.closeCinemaModal = function () {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+    };
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeCinemaModal();
+        }
+    });
+})();
+</script>
 </div>
 </body>
 </html>

@@ -45,8 +45,10 @@ public class UsersReviewsService {
                     UserDto user = new UserDto();
                     user.setFullName(review.getFullName());
                     user.setAvatarUrl(review.getAvatarUrl());
-                    reviews.add(new ReviewView(movie, user, review.getRating(),
-                            review.getComment(), review.getCreatedAt()));
+                    ReviewView view = new ReviewView(movie, user, review.getRating(),
+                            review.getComment(), review.getCreatedAt());
+                    view.setReviewId(review.getReviewId());
+                    reviews.add(view);
                 }
             } catch (Exception ignored) {
                 // Bỏ qua phim lỗi, vẫn hiển thị các phim còn lại

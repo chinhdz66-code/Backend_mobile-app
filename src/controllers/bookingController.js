@@ -161,12 +161,39 @@ const getRevenueByMovie = async (req, res) => {
     }
 };
 
+// Admin: hủy đơn đặt vé (dùng cho web admin)
+const cancelBookingAdmin = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const ketQua = await bookingService.huyDonDatVeAdmin(id);
+        return res.status(200).json({
+            trangThai: "Thành công",
+            duLieu: ketQua
+        });
+    } catch (error) {
+        if (error.message === 'ID đơn đặt vé không hợp lệ') {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === 'Không tìm thấy đơn đặt vé này') {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === 'Chỉ có thể hủy đơn đang chờ thanh toán') {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === 'Không thể hủy đơn lúc này') {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
 module.exports = {
     createBooking,
     handlePayOSWebhook,
     getMyTickets,
     getBookingById,
     cancelBooking,
+    cancelBookingAdmin,
     getRevenueByMovie,
     getAllBookings
 };

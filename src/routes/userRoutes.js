@@ -50,4 +50,17 @@ router.get('/profile', authMiddleware.xacThucToken, userController.layThongTinCa
 router.post('/upload-avatar', authMiddleware.xacThucToken, upload.single('avatar'), userController.uploadAvatar);
 router.post('/update-profile', authMiddleware.xacThucToken, userController.capNhatThongTin);
 
+// Admin: tạo tài khoản mới trực tiếp (không cần OTP, kích hoạt ngay, cho phép chọn role)
+router.post('/create', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, userController.createUserByAdmin);
+
+// Admin: ban/unban user
+router.put('/:id/ban', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, userController.banUser);
+router.put('/:id/unban', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, userController.unbanUser);
+
+// Admin: cập nhật thông tin user
+router.put('/:id/update', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, userController.updateUser);
+
+// Admin: xóa user
+router.delete('/:id', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, userController.deleteUser);
+
 module.exports = router;

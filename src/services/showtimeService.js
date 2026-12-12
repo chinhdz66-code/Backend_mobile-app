@@ -242,8 +242,131 @@ const laySoDoGhe = async (showtimeId) => {
     };
 };
 
+// ---------- CRUD dành cho Admin: suất chiếu ----------
+
+const pool = require('../database');
+
+const kiemPhimTonTai = async (movieId) => {
+    const [rows] = await pool.query('SELECT 1 AS ok FROM Movies WHERE movie_id = ?', [movieId]);
+    return rows.length > 0;
+};
+
+const kiemPhongTonTai = async (roomId) => {
+    const [rows] = await pool.query('SELECT 1 AS ok FROM Rooms WHERE room_id = ?', [roomId]);
+    return rows.length > 0;
+};
+
+const chuanHoaDuLieuSuatChieu = (payload) => {
+    const { movie_id, room_id, start_time, end_time, base_price, member_price } = payload || {};
+
+    if (!movie_id || isNaN(movie_id)) {
+        throw new Error('ID phim không hợp lệ');
+    }
+    if (!room_id || isNaN(room_id)) {
+        throw new Error('ID phòng không hợp lệ');
+    }
+    if (!start_time || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(start_time)) {
+        throw new Error('Thời gian bắt đầu phải đúng định dạng YYYY-MM-DD HH:mm');
+    }
+    if (!end_time || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(end_time)) {
+        throw new Error('Thời gian kết thúc phải đúng định dạng YYYY-MM-DD HH:mm');
+    }
+    if (start_time >= end_time) {
+        throw new Error('Thời gian kết thúc phải lớn hơn thời gian bắt đầu');
+    }
+    if (base_price === undefined || base_price === null || isNaN(Number(base_price)) || Number(base_price) < 0) {
+        throw new Error('Giá gốc phải lớn hơn hoặc bằng 0');
+    }
+    if (member_price === undefined || member_price === null || isNaN(Number(member_price)) || Number(member_price) < 0) {
+        throw new Error('Giá thành viên phải lớn hơn hoặc bằng 0');
+    }
+    return {
+        movie_id: Number(movie_id),
+        room_id: Number(room_id),
+        start_time,
+        end_time,
+        base_price: Number(base_price),
+        member_price: Number(member_price)
+    };
+};
+
+const layTatCaSuatChieu = async () => {
+    return await showtimeModel.layTatCaSuatChieu();
+};
+
+const taoSuatChieu = async (payload) => {
+    const data = chuanHoaDuLieuSuatChieu(payload);
+
+    if (!(await kiemPhimTonTai(data.movie_id))) {
+        throw new Error('Không tìm thấy phim này');
+    }
+    if (!(await kiemPhongTonTai(data.room_id))) {
+        throw new Error('Không tìm thấy phòng này');
+    }
+
+    if (await showtimeModel.kiemTraQueDo({ room_id: data.room_id, start_time: data.start_time, end_time: data.end_time })) {
+        throw new Error('Suất chiếu trùng giờ trong cùng một phòng');
+    }
+
+    const newId = await showtimeModel.taoSuatChieu(data);
+    return await showtimeModel.timSuatChieuTheoId(newId);
+};
+
+const capNhatSuatChieu = async (id, payload) => {
+    const showtimeId = Number(id);
+    if (!Number.isInteger(showtimeId) || showtimeId <= 0) {
+        throw new Error('ID suất chiếu không hợp lệ');
+    }
+
+    const current = await showtimeModel.timSuatChieuTheoId(showtimeId);
+    if (!current) {
+        throw new Error('Không tìm thấy suất chiếu này');
+    }
+
+    const data = chuanHoaDuLieuSuatChieu(payload);
+
+    if (!(await kiemPhimTonTai(data.movie_id))) {
+        throw new Error('Không tìm thấy phim này');
+    }
+    if (!(await kiemPhongTonTai(data.room_id))) {
+        throw new Error('Không tìm thấy phòng này');
+    }
+
+    if (await showtimeModel.kiemTraQueDo({ room_id: data.room_id, start_time: data.start_time, end_time: data.end_time, excludeShowtimeId: showtimeId })) {
+        throw new Error('Suất chiếu trùng giờ trong cùng một phòng');
+    }
+
+    await showtimeModel.capNhatSuatChieu(showtimeId, data);
+    return await showtimeModel.timSuatChieuTheoId(showtimeId);
+};
+
+const xoaSuatChieu = async (id) => {
+    const showtimeId = Number(id);
+    if (!Number.isInteger(showtimeId) || showtimeId <= 0) {
+        throw new Error('ID suất chiếu không hợp lệ');
+    }
+
+    const current = await showtimeModel.timSuatChieuTheoId(showtimeId);
+    if (!current) {
+        throw new Error('Không tìm thấy suất chiếu này');
+    }
+
+    await showtimeModel.xoaSuatChieu(showtimeId);
+    return { showtime_id: showtimeId };
+};
+
+// Lấy danh sách phòng kèm tên rạp (dùng cho dropdown ở trang quản trị)
+const layDanhSachPhong = async () => {
+    return await showtimeModel.layDanhSachPhong();
+};
+
 module.exports = {
     layLichChieu,
     laySoDoGhe,
-    layTyLeLapDay
+    layTyLeLapDay,
+    layTatCaSuatChieu,
+    taoSuatChieu,
+    capNhatSuatChieu,
+    xoaSuatChieu,
+    layDanhSachPhong
 };

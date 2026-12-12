@@ -8,7 +8,8 @@ public record BackendPrincipal(
         Long userId,
         String email,
         String fullName,
-        String role
+        String role,
+        String avatarUrl
 ) implements Serializable, Principal {
 
     @Override

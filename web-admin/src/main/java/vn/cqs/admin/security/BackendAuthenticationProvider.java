@@ -53,7 +53,7 @@ public class BackendAuthenticationProvider implements AuthenticationProvider {
         }
 
         BackendPrincipal principal = new BackendPrincipal(
-                result.token(), user.getUserId(), user.getEmail(), user.getFullName(), user.getRole());
+                result.token(), user.getUserId(), user.getEmail(), user.getFullName(), user.getRole(), user.getAvatarUrl());
 
         return new UsernamePasswordAuthenticationToken(
                 principal, null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));

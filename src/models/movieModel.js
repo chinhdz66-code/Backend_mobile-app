@@ -12,6 +12,91 @@ const layPhimTheoTrangThai = async (status, sortOrder = 'DESC') => {
     return rows;
 };
 
+// Lấy tất cả phim (dành cho Admin)
+const layTatCaPhim = async () => {
+    const query = `
+        SELECT 
+            movie_id,
+            title,
+            poster_url,
+            genre,
+            release_date,
+            status,
+            age_rating,
+            duration_minutes
+        FROM Movies
+        ORDER BY movie_id ASC
+    `;
+    const [rows] = await pool.query(query);
+    return rows;
+};
+
+// Tìm phim theo ID
+const timPhimTheoId = async (movieId) => {
+    const query = `
+        SELECT 
+            movie_id,
+            title,
+            poster_url,
+            genre,
+            release_date,
+            status,
+            age_rating,
+            duration_minutes
+        FROM Movies
+        WHERE movie_id = ?
+    `;
+    const [rows] = await pool.query(query, [movieId]);
+    return rows[0];
+};
+
+// Tạo phim mới
+const taoPhim = async (data) => {
+    const query = `
+        INSERT INTO Movies (title, poster_url, genre, release_date, status, age_rating, duration_minutes)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `;
+    const [result] = await pool.query(query, [
+        data.title,
+        data.poster_url || null,
+        data.genre || null,
+        data.release_date,
+        data.status,
+        data.age_rating || null,
+        data.duration_minutes || null
+    ]);
+    return result.insertId;
+};
+
+// Cập nhật phim
+const capNhatPhim = async (movieId, data) => {
+    const query = `
+        UPDATE Movies
+        SET title = ?, poster_url = ?, genre = ?, release_date = ?, status = ?, age_rating = ?, duration_minutes = ?
+        WHERE movie_id = ?
+    `;
+    const [result] = await pool.query(query, [
+        data.title,
+        data.poster_url || null,
+        data.genre || null,
+        data.release_date,
+        data.status,
+        data.age_rating || null,
+        data.duration_minutes || null,
+        movieId
+    ]);
+    return result.affectedRows > 0;
+};
+
+// Xóa phim
+const xoaPhim = async (movieId) => {
+    const [result] = await pool.query(
+        `DELETE FROM Movies WHERE movie_id = ?`,
+        [movieId]
+    );
+    return result.affectedRows > 0;
+};
+
 // Hàm tim kiếm phim theo tên (dùng cho thanh tìm kiếm)
 const timKiemTheoTen = async (keyword) => {
     const query = 'SELECT * FROM Movies WHERE title LIKE ? ORDER BY release_date DESC';
@@ -63,6 +148,11 @@ const layChiTietPhim = async (movieId) => {
 
 module.exports = {
     layPhimTheoTrangThai,
+    layTatCaPhim,
+    timPhimTheoId,
+    taoPhim,
+    capNhatPhim,
+    xoaPhim,
     timKiemTheoTen,
     locPhimNangCao,
     layChiTietPhim

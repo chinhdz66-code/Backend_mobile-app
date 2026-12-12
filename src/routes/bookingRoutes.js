@@ -26,4 +26,7 @@ router.get('/:id', authMiddleware.xacThucToken, bookingController.getBookingById
 // Khách tự hủy đơn đang chờ thanh toán
 router.put('/:id/cancel', authMiddleware.xacThucToken, bookingController.cancelBooking);
 
+// Admin hủy đơn đang chờ thanh toán (dùng cho web admin)
+router.delete('/:id/cancel', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, bookingController.cancelBookingAdmin);
+
 module.exports = router;

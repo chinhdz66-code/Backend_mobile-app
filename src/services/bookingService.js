@@ -412,11 +412,43 @@ const layDoanhThuTheoPhim = async ({ mode, date, month, year, monthNum, day }) =
     };
 };
 
+// Admin: hủy đơn đặt vé (không phân biệt chủ)
+const huyDonDatVeAdmin = async (bookingId) => {
+    if (isNaN(bookingId)) {
+        throw new Error('ID đơn đặt vé không hợp lệ');
+    }
+
+    const chiTiet = await bookingModel.layChiTietVe(bookingId);
+    if (!chiTiet) {
+        throw new Error('Không tìm thấy đơn đặt vé này');
+    }
+    if (chiTiet.status !== 'pending') {
+        throw new Error('Chỉ có thể hủy đơn đang chờ thanh toán');
+    }
+
+    const daHuy = await bookingModel.huyDonVaNhaGhe(bookingId, 'cancelled');
+    if (!daHuy) {
+        throw new Error('Không thể hủy đơn lúc này');
+    }
+
+    // Hủy luôn link thanh toán bên PayOS v2
+    if (chiTiet.order_code) {
+        try {
+            await payOS.paymentRequests.cancel(chiTiet.order_code, 'Quản trị viên hủy đơn đặt vé');
+        } catch (err) {
+            console.warn(`Không thể hủy link PayOS #${chiTiet.order_code}:`, err.message);
+        }
+    }
+
+    return { booking_id: Number(bookingId), status: 'cancelled' };
+};
+
 module.exports = {
     dangKyWebhookPayOS,
     taoDonDatVe,
     xuLyWebhookPayOS,
     huyDonDatVe,
+    huyDonDatVeAdmin,
     layVeCuaToi,
     layChiTietVe,
     quetNhaGheQuaHan,

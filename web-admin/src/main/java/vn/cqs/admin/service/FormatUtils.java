@@ -19,6 +19,7 @@ public class FormatUtils {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter MYSQL_DATE_TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter WEEKDAY_FMT = DateTimeFormatter.ofPattern("EEEE", VN);
 
@@ -91,6 +92,10 @@ public class FormatUtils {
         }
         try {
             return dateTime(LocalDateTime.parse(str));
+        } catch (Exception ignored) {
+        }
+        try {
+            return dateTime(LocalDateTime.parse(str, MYSQL_DATE_TIME_FMT));
         } catch (Exception ignored) {
         }
         return str;

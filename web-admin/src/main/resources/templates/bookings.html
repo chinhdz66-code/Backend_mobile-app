@@ -62,6 +62,96 @@
         </div>
     </div>
 
+    <!-- Chi tiết đơn đặt vé (hiển thị ngay trên bảng khi tra cứu / bấm Chi tiết) -->
+    <div th:if="${booking != null}" class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <section class="panel xl:col-span-2">
+            <div class="panel-head">
+                <div>
+                    <h3 class="panel-title">Đơn #<span th:text="${booking.bookingId}">0</span></h3>
+                    <p class="panel-sub mono" th:text="'Order code: ' + ${booking.orderCode}">—</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="badge"
+                          th:classappend="${booking.status == 'paid' ? 'badge-paid' : (booking.status == 'pending' ? 'badge-pending' : 'badge-cancelled')}"
+                          th:text="${booking.status}">pending</span>
+                    <a th:href="@{/bookings(status=${currentStatus}, page=${currentPage})}" class="btn-quiet px-2.5 py-1 text-xs">Đóng</a>
+                </div>
+            </div>
+
+            <div class="p-5 space-y-5">
+                <div class="flex items-center gap-4">
+                    <img th:if="${booking.posterUrl}" th:src="${booking.posterUrl}" th:alt="${booking.movieTitle}"
+                         class="w-16 h-24 object-cover rounded-lg shadow">
+                    <div class="min-w-0">
+                        <p class="font-black text-base" style="color:var(--ink)" th:text="${booking.movieTitle}">Phim</p>
+                        <p class="text-xs mt-1" style="color:var(--ink-3)"
+                           th:text="${(booking.ageRating ?: '—') + ' · ' + (booking.durationMinutes != null ? booking.durationMinutes : '?') + ' phút'}">—</p>
+                        <p class="text-xs mt-1" style="color:var(--ink-2)"
+                           th:text="${booking.cinemaName + ' · ' + booking.roomName}">Rạp · phòng</p>
+                        <p class="text-xs mono mt-1" style="color:var(--ink-2)"
+                           th:text="${@fmt.dateTime(booking.startTime)}">—</p>
+                    </div>
+                </div>
+
+                <div class="detail-grid">
+                    <div class="detail-row"><dt>Khách hàng</dt><dd th:text="${booking.fullName ?: '—'}">—</dd></div>
+                    <div class="detail-row"><dt>Email</dt><dd th:text="${booking.email ?: '—'}">—</dd></div>
+                    <div class="detail-row"><dt>Phương thức</dt><dd th:text="${booking.paymentMethod}">VIETQR</dd></div>
+                    <div class="detail-row"><dt>Ngày tạo</dt><dd th:text="${@fmt.dateTime(booking.createdAt)}">—</dd></div>
+                    <div class="detail-row"><dt>Hết hạn</dt><dd th:text="${@fmt.dateTime(booking.expiresAt)}">—</dd></div>
+                    <div class="detail-row"><dt>Thanh toán lúc</dt><dd th:text="${@fmt.dateTime(booking.paidAt)}">—</dd></div>
+                </div>
+
+                <div>
+                    <p class="text-xs font-bold mb-2" style="color:var(--ink-2)">Ghế đã đặt</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span th:if="${#lists.isEmpty(booking.seats)}" class="text-xs" style="color:var(--ink-3)">Không có ghế</span>
+                        <span th:each="seat : ${booking.seats}" class="badge" style="background:#FFF1F2;color:#C8102E"
+                              th:text="${seat.seatName + (seat.type == 'sweetbox' ? ' · Sweetbox' : '')}">A1</span>
+                    </div>
+                </div>
+
+                <div th:if="${booking.snacks != null and !#lists.isEmpty(booking.snacks)}">
+                    <p class="text-xs font-bold mb-2" style="color:var(--ink-2)">Bắp nước</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span th:each="sn : ${booking.snacks}" class="badge" style="background:#FFFBEB;color:#B45309"
+                              th:text="${sn.name + ' ×' + sn.quantity}">Combo</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <h3 class="panel-title">Thanh toán</h3>
+                    <p class="panel-sub">Chi tiết hoá đơn</p>
+                </div>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="detail-row"><dt>Tạm tính</dt><dd class="mono" th:text="${@fmt.vnd(booking.originalPrice)}">0 ₫</dd></div>
+                <div class="detail-row"><dt>Giảm giá</dt><dd class="mono" style="color:#059669" th:text="'-' + ${@fmt.vnd(booking.discountAmount)}">0 ₫</dd></div>
+                <div class="detail-row" style="border-bottom:0">
+                    <dt class="font-bold" style="color:var(--ink)">Tổng cộng</dt>
+                    <dd class="mono font-black" style="font-size:20px;color:var(--accent)" th:text="${@fmt.vnd(booking.totalPrice)}">0 ₫</dd>
+                </div>
+
+                <div th:if="${booking.qrCode != null and !#strings.isEmpty(booking.qrCode)}" class="pt-3 text-center">
+                    <p class="text-xs mb-2" style="color:var(--ink-3)">Mã QR vé / Thanh toán</p>
+                    <div id="bookingQrBox"
+                         th:attr="data-qr=${booking.qrCode}"
+                         class="mx-auto inline-flex items-center justify-center p-2.5 bg-white rounded-xl border border-gray-200 shadow-sm">
+                    </div>
+                </div>
+                <a th:if="${booking.checkoutUrl}" th:href="${booking.checkoutUrl}" target="_blank" rel="noreferrer"
+                   class="btn-quiet w-full justify-center">
+                    <i data-lucide="external-link" style="width:14px;height:14px"></i>
+                    Mở trang thanh toán
+                </a>
+            </div>
+        </section>
+    </div>
+
     <!-- Bảng danh sách đơn đặt vé -->
     <section class="panel overflow-hidden">
         <div class="panel-head flex items-center justify-between">
@@ -112,11 +202,18 @@
                                   th:text="${b['status'] ?: '—'}">paid</span>
                         </td>
                         <td class="py-3 px-4 text-xs text-gray-500 mono" th:text="${@fmt.dateTime(b['created_at'])}">01/01 12:00</td>
-                        <td class="py-3 px-4 text-right">
-                            <a th:href="@{/bookings(id=${b['booking_id']}, status=${currentStatus}, page=${currentPage})}"
-                               class="btn-quiet px-2.5 py-1 text-xs">
-                                Chi tiết
-                            </a>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                                <a th:href="@{/bookings(id=${b['booking_id']}, status=${currentStatus}, page=${currentPage})}"
+                                   class="btn-quiet px-3 py-1 text-xs whitespace-nowrap">
+                                    Chi tiết
+                                </a>
+                                <form th:if="${b['status'] == 'pending'}" th:action="@{/bookings/{id}/cancel(id=${b['booking_id']})}" method="post" onsubmit="return confirm('Hủy đơn này?');" class="inline-flex m-0">
+                                    <button type="submit" class="btn-quiet px-2.5 py-1 text-xs whitespace-nowrap" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA">
+                                        Hủy
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 </tbody>
@@ -139,88 +236,36 @@
         </div>
     </section>
 
-    <div th:if="${booking != null}" class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <section class="panel xl:col-span-2">
-            <div class="panel-head">
-                <div>
-                    <h3 class="panel-title">Đơn #<span th:text="${booking.bookingId}">0</span></h3>
-                    <p class="panel-sub mono" th:text="'Order code: ' + ${booking.orderCode}">—</p>
-                </div>
-                <span class="badge"
-                      th:classappend="${booking.status == 'paid' ? 'badge-paid' : (booking.status == 'pending' ? 'badge-pending' : 'badge-cancelled')}"
-                      th:text="${booking.status}">pending</span>
-            </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+    (function () {
+        var box = document.getElementById('bookingQrBox');
+        if (!box) return;
+        var raw = (box.getAttribute('data-qr') || '').trim();
+        if (!raw) return;
 
-            <div class="p-5 space-y-5">
-                <div class="flex items-center gap-4">
-                    <img th:if="${booking.posterUrl}" th:src="${booking.posterUrl}" th:alt="${booking.movieTitle}"
-                         class="w-16 h-24 object-cover rounded-lg shadow">
-                    <div class="min-w-0">
-                        <p class="font-black text-base" style="color:var(--ink)" th:text="${booking.movieTitle}">Phim</p>
-                        <p class="text-xs mt-1" style="color:var(--ink-3)"
-                           th:text="${(booking.ageRating ?: '—') + ' · ' + (booking.durationMinutes != null ? booking.durationMinutes : '?') + ' phút'}">—</p>
-                        <p class="text-xs mt-1" style="color:var(--ink-2)"
-                           th:text="${booking.cinemaName + ' · ' + booking.roomName}">Rạp · phòng</p>
-                        <p class="text-xs mono mt-1" style="color:var(--ink-2)"
-                           th:text="${@fmt.dateTime(booking.startTime)}">—</p>
-                    </div>
-                </div>
-
-                <div class="detail-grid">
-                    <div class="detail-row"><dt>Khách hàng</dt><dd th:text="${booking.fullName}">—</dd></div>
-                    <div class="detail-row"><dt>Email</dt><dd th:text="${booking.email}">—</dd></div>
-                    <div class="detail-row"><dt>Phương thức</dt><dd th:text="${booking.paymentMethod}">VIETQR</dd></div>
-                    <div class="detail-row"><dt>Ngày tạo</dt><dd th:text="${@fmt.dateTime(booking.createdAt)}">—</dd></div>
-                    <div class="detail-row"><dt>Hết hạn</dt><dd th:text="${@fmt.dateTime(booking.expiresAt)}">—</dd></div>
-                    <div class="detail-row"><dt>Thanh toán lúc</dt><dd th:text="${@fmt.dateTime(booking.paidAt)}">—</dd></div>
-                </div>
-
-                <div>
-                    <p class="text-xs font-bold mb-2" style="color:var(--ink-2)">Ghế đã đặt</p>
-                    <div class="flex flex-wrap gap-2">
-                        <span th:if="${#lists.isEmpty(booking.seats)}" class="text-xs" style="color:var(--ink-3)">Không có ghế</span>
-                        <span th:each="seat : ${booking.seats}" class="badge" style="background:#FFF1F2;color:#C8102E"
-                              th:text="${seat.seatName + (seat.type == 'sweetbox' ? ' · Sweetbox' : '')}">A1</span>
-                    </div>
-                </div>
-
-                <div th:if="${booking.snacks != null and !#lists.isEmpty(booking.snacks)}">
-                    <p class="text-xs font-bold mb-2" style="color:var(--ink-2)">Bắp nước</p>
-                    <div class="flex flex-wrap gap-2">
-                        <span th:each="sn : ${booking.snacks}" class="badge" style="background:#FFFBEB;color:#B45309"
-                              th:text="${sn.name + ' ×' + sn.quantity}">Combo</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="panel">
-            <div class="panel-head">
-                <div>
-                    <h3 class="panel-title">Thanh toán</h3>
-                    <p class="panel-sub">Chi tiết hoá đơn</p>
-                </div>
-            </div>
-            <div class="p-5 space-y-3">
-                <div class="detail-row"><dt>Tạm tính</dt><dd class="mono" th:text="${@fmt.vnd(booking.originalPrice)}">0 ₫</dd></div>
-                <div class="detail-row"><dt>Giảm giá</dt><dd class="mono" style="color:#059669" th:text="'-' + ${@fmt.vnd(booking.discountAmount)}">0 ₫</dd></div>
-                <div class="detail-row" style="border-bottom:0">
-                    <dt class="font-bold" style="color:var(--ink)">Tổng cộng</dt>
-                    <dd class="mono font-black" style="font-size:20px;color:var(--accent)" th:text="${@fmt.vnd(booking.totalPrice)}">0 ₫</dd>
-                </div>
-
-                <div th:if="${booking.qrCode}" class="pt-3 text-center">
-                    <p class="text-xs mb-2" style="color:var(--ink-3)">Mã VietQR</p>
-                    <img th:src="${booking.qrCode}" alt="VietQR" class="mx-auto rounded-lg" style="max-width:200px">
-                </div>
-                <a th:if="${booking.checkoutUrl}" th:href="${booking.checkoutUrl}" target="_blank" rel="noreferrer"
-                   class="btn-quiet w-full justify-center">
-                    <i data-lucide="external-link" style="width:14px;height:14px"></i>
-                    Mở trang thanh toán
-                </a>
-            </div>
-        </section>
-    </div>
+        if (/^(https?:\/\/|data:image\/)/i.test(raw)) {
+            var img = document.createElement('img');
+            img.src = raw;
+            img.alt = 'QR Code';
+            img.style.maxWidth = '180px';
+            img.className = 'rounded-lg';
+            box.appendChild(img);
+        } else if (window.QRCode) {
+            new QRCode(box, {
+                text: raw,
+                width: 170,
+                height: 170,
+                colorDark: '#111827',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        } else {
+            box.textContent = raw;
+            box.className += ' font-mono text-xs break-all max-w-[220px]';
+        }
+    })();
+    </script>
 </div>
 </body>
 </html>

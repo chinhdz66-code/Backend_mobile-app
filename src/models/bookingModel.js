@@ -212,7 +212,9 @@ const timDonTheoOrderCode = async (orderCode) => {
 const xacNhanThanhToanTheoOrderCode = async (orderCode) => {
     const query = `
         UPDATE Bookings
-        SET status = 'paid', paid_at = DATE_ADD(NOW(), INTERVAL 7 HOUR)
+        -- Lưu thời điểm thanh toán thực tế theo giờ VN (UTC+7) khi đơn chuyển sang paid (chỉ gán nếu chưa có)
+        SET status = 'paid',
+            paid_at = COALESCE(paid_at, DATE_ADD(NOW(), INTERVAL 7 HOUR))
         WHERE order_code = ? AND status = 'pending'
     `;
     const [result] = await pool.query(query, [orderCode]);
@@ -359,6 +361,8 @@ const layChiTietVe = async (bookingId) => {
     const queryBooking = `
         SELECT 
             b.*,
+            -- Đảm bảo trả về paid_at định dạng YYYY-MM-DD HH:mm:ss thống nhất với danh sách đơn cho web-admin
+            DATE_FORMAT(b.paid_at, '%Y-%m-%d %H:%i:%s') AS paid_at,
             st.start_time, st.end_time,
             m.movie_id, m.title AS movie_title, m.poster_url, m.age_rating, m.duration_minutes,
             r.name AS room_name,

@@ -159,6 +159,77 @@ public class SnacksPromotionsController {
         return "redirect:/snacks-promotions?tab=promotions";
     }
 
+    @PostMapping("/snacks/create")
+    public String createSnack(
+            @RequestParam("name") String name,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam("price") BigDecimal price,
+            @RequestParam(value = "imageUrl", required = false) String imageUrl,
+            RedirectAttributes redirectAttributes
+    ) {
+        String token = CurrentUser.token();
+        if (token == null) {
+            redirectAttributes.addFlashAttribute("error", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+            return "redirect:/snacks-promotions?tab=snacks";
+        }
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("name", name);
+            payload.put("description", description);
+            payload.put("price", price);
+            payload.put("image_url", imageUrl);
+            apiClient.createSnack(payload, token);
+            redirectAttributes.addFlashAttribute("success", "Đã tạo món bắp nước " + name);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("error", "Tạo món thất bại: " + ex.getMessage());
+        }
+        return "redirect:/snacks-promotions?tab=snacks";
+    }
+
+    @PostMapping("/snacks/{id}/update")
+    public String updateSnack(
+            @PathVariable("id") long id,
+            @RequestParam("name") String name,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam("price") BigDecimal price,
+            @RequestParam(value = "imageUrl", required = false) String imageUrl,
+            RedirectAttributes redirectAttributes
+    ) {
+        String token = CurrentUser.token();
+        if (token == null) {
+            redirectAttributes.addFlashAttribute("error", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+            return "redirect:/snacks-promotions?tab=snacks";
+        }
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("name", name);
+            payload.put("description", description);
+            payload.put("price", price);
+            payload.put("image_url", imageUrl);
+            apiClient.updateSnack(id, payload, token);
+            redirectAttributes.addFlashAttribute("success", "Đã cập nhật món bắp nước " + name);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("error", "Cập nhật món thất bại: " + ex.getMessage());
+        }
+        return "redirect:/snacks-promotions?tab=snacks";
+    }
+
+    @PostMapping("/snacks/{id}/delete")
+    public String deleteSnack(@PathVariable("id") long id, RedirectAttributes redirectAttributes) {
+        String token = CurrentUser.token();
+        if (token == null) {
+            redirectAttributes.addFlashAttribute("error", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+            return "redirect:/snacks-promotions?tab=snacks";
+        }
+        try {
+            apiClient.deleteSnack(id, token);
+            redirectAttributes.addFlashAttribute("success", "Đã xóa món bắp nước #" + id);
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("error", "Xóa món thất bại: " + ex.getMessage());
+        }
+        return "redirect:/snacks-promotions?tab=snacks";
+    }
+
     private Map<String, Object> buildPromotionPayload(
             String title,
             String code,

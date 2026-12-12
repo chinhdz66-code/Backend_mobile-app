@@ -81,6 +81,30 @@ const quenMatKhau = async (email, newPasswordHash) => {
     return result.affectedRows > 0;
 };
 
+// Hàm cập nhật trạng thái tài khoản (ban/unban)
+const capNhatTrangThaiUser = async (userId, isActive) => {
+    const sql = 'UPDATE Users SET is_active = ? WHERE user_id = ?';
+    const [result] = await pool.query(sql, [isActive ? 1 : 0, userId]);
+    return result.affectedRows > 0;
+};
+
+// Hàm xóa user
+const xoaUser = async (userId) => {
+    const sql = 'DELETE FROM Users WHERE user_id = ?';
+    const [result] = await pool.query(sql, [userId]);
+    return result.affectedRows > 0;
+};
+
+// [MỚI] Admin: tạo tài khoản mới trực tiếp (kích hoạt ngay is_active = 1, không cần xác thực OTP, cho phép chỉ định role)
+const taoUserBoiAdmin = async (fullName, email, passwordHash, phone, gender, dob, role) => {
+    const sql = `
+        INSERT INTO Users (full_name, email, password, phone, gender, dob, role, is_active)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+    `;
+    const [result] = await pool.query(sql, [fullName, email, passwordHash, phone, gender, dob, role]);
+    return result.insertId;
+};
+
 module.exports = { 
     layTatCaUser, 
     taoUserCoOTP, 
@@ -91,5 +115,8 @@ module.exports = {
     capNhatThongTinUser, 
     timUserBangId, 
     capNhatMatKhau,
-    quenMatKhau
+    quenMatKhau,
+    capNhatTrangThaiUser,
+    xoaUser,
+    taoUserBoiAdmin
 };

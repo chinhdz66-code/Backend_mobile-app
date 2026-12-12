@@ -359,6 +359,123 @@ const resetPass = async (req, res) => {
     }
 };
 
+// Admin: ban user (hạ trạng thái tài khoản)
+const banUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        await userService.capNhatTrangThaiUser(id, false);
+        return res.status(200).json({
+            trangThai: "Thành công",
+            thongBao: "Đã ban người dùng"
+        });
+    } catch (error) {
+        if (error.message === 'Người dùng không tồn tại') {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === 'ID người dùng không hợp lệ') {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+// Admin: unban user (kích hoạt lại tài khoản)
+const unbanUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        await userService.capNhatTrangThaiUser(id, true);
+        return res.status(200).json({
+            trangThai: "Thành công",
+            thongBao: "Đã kích hoạt lại người dùng"
+        });
+    } catch (error) {
+        if (error.message === 'Người dùng không tồn tại') {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === 'ID người dùng không hợp lệ') {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+// Admin: cập nhật thông tin user
+const updateUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { full_name, phone, gender, dob } = req.body;
+        const ketQua = await userService.capNhatThongTinUser(id, full_name, phone, gender, dob);
+        return res.status(200).json({
+            trangThai: "Thành công",
+            thongBao: "Cập nhật thông tin người dùng thành công!",
+            duLieu: ketQua
+        });
+    } catch (error) {
+        if (error.message === 'Vui lòng nhập họ và tên!') {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === 'Người dùng không tồn tại') {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+// Admin: xóa user
+const deleteUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        await userService.xoaUser(id);
+        return res.status(200).json({
+            trangThai: "Thành công",
+            thongBao: "Đã xóa người dùng"
+        });
+    } catch (error) {
+        if (error.message === 'Người dùng không tồn tại') {
+            return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === 'ID người dùng không hợp lệ') {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+// [MỚI] Admin: tạo tài khoản mới trực tiếp (nhận full_name, email, password, phone, gender, dob, role)
+const createUserByAdmin = async (req, res) => {
+    try {
+        const { full_name, email, password, phone, gender, dob, role } = req.body;
+        const newUser = await userService.taoUserBoiAdmin({
+            full_name,
+            email,
+            password,
+            phone,
+            gender,
+            dob,
+            role
+        });
+
+        return res.status(201).json({
+            trangThai: "Thành công",
+            thongBao: "Tạo tài khoản thành công!",
+            duLieu: newUser
+        });
+    } catch (error) {
+        if (
+            error.message === 'Vui lòng nhập họ và tên!' ||
+            error.message === 'Vui lòng nhập email!' ||
+            error.message === 'Vui lòng nhập mật khẩu!' ||
+            error.message === 'Vai trò không hợp lệ (chỉ chấp nhận user hoặc admin)'
+        ) {
+            return res.status(400).json({ trangThai: "Thất bại", chiTiet: error.message });
+        }
+        if (error.message === 'Email đã tồn tại trong hệ thống' || error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ trangThai: "Thất bại", chiTiet: "Email hoặc SĐT đã tồn tại trong hệ thống" });
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
 module.exports = {
     layDanhSachUser,
     layThongTinCaNhan,
@@ -370,6 +487,11 @@ module.exports = {
     capNhatThongTin,
     doiMatKhau,
     forgotPass,
-    resetPass
+    resetPass,
+    banUser,
+    unbanUser,
+    updateUser,
+    deleteUser,
+    createUserByAdmin
 };
 

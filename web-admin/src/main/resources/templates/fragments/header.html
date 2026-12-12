@@ -11,17 +11,10 @@
         <p class="page-sub hidden sm:block" th:text="${subtitle}">Tổng quan hôm nay</p>
     </div>
 
-    <div class="hidden md:block relative">
-        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2" style="width:16px;height:16px;color:var(--ink-3)"></i>
-        <input class="search-field" placeholder="Tìm kiếm" aria-label="Tìm kiếm">
-    </div>
-
-    <button type="button" class="icon-btn" aria-label="Thông báo">
-        <i data-lucide="bell" style="width:18px;height:18px"></i>
-    </button>
-
     <div class="app-user">
-        <div class="avatar" th:text="${adminInitials}">AD</div>
+        <img th:if="${adminAvatar != null}" th:src="${adminAvatar}" th:alt="${adminName}"
+             class="avatar" style="object-fit:cover;padding:0">
+        <div th:unless="${adminAvatar != null}" class="avatar" th:text="${adminInitials}">AD</div>
         <div class="hidden sm:block">
             <p class="text-sm font-medium leading-tight" style="color:var(--ink)" th:text="${adminName}">Admin</p>
             <p class="text-xs leading-tight" style="color:var(--ink-3);margin-top:1px">Quản trị viên</p>
