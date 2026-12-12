@@ -225,7 +225,9 @@ const layDanhSachVeCuaUser = async (userId) => {
         SELECT 
             b.booking_id, b.order_code, b.original_price, b.discount_amount, b.total_price,
             b.status, b.payment_method, b.qr_code, b.checkout_url,
-            b.expires_at, b.paid_at, b.created_at,
+            b.expires_at,
+            DATE_FORMAT(b.paid_at, '%Y-%m-%d %H:%i:%s') AS paid_at,
+            DATE_FORMAT(DATE_ADD(b.created_at, INTERVAL 7 HOUR), '%Y-%m-%d %H:%i:%s') AS created_at,
             st.showtime_id, st.start_time, st.end_time,
             m.movie_id, m.title AS movie_title, m.poster_url, m.age_rating, m.duration_minutes,
             r.name AS room_name,
@@ -268,7 +270,9 @@ const layTatCaDonDatVe = async ({ status, page = 1, limit = 20 }) => {
         SELECT 
             b.booking_id, b.user_id, b.order_code, b.original_price, b.discount_amount,
             b.total_price, b.status, b.payment_method, b.qr_code, b.checkout_url,
-            b.expires_at, b.paid_at, b.created_at,
+            b.expires_at,
+            DATE_FORMAT(b.paid_at, '%Y-%m-%d %H:%i:%s') AS paid_at,
+            DATE_FORMAT(DATE_ADD(b.created_at, INTERVAL 7 HOUR), '%Y-%m-%d %H:%i:%s') AS created_at,
             u.full_name, u.email, u.phone,
             st.start_time,
             m.movie_id, m.title AS movie_title, m.poster_url,
