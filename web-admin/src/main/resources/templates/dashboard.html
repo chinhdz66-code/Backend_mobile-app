@@ -104,19 +104,30 @@
                 <span>Chưa có doanh thu trong kỳ</span>
             </div>
 
-            <div th:if="${stats.revenue.hasData}" class="revenue-chart">
-                <div th:each="r, st : ${stats.revenue.rows}" class="revenue-col">
-                    <p class="revenue-col-value mono" th:text="${@fmt.vnd(r.revenue)}">0 ₫</p>
-                    <div class="revenue-col-track">
-                        <div class="revenue-col-fill" th:classappend="${st.first} ? ' top' : ''"
-                             th:style="|height: ${r.percent}%|"></div>
-                    </div>
-                    <div class="revenue-col-body">
-                        <p class="revenue-col-name" th:text="${r.movieTitle}" th:title="${r.movieTitle}">Phim</p>
-                        <p class="revenue-col-meta mono" th:title="${r.bookingCount} + ' đơn đặt vé'">
-                            <span th:text="${r.seatCount}">0</span> vé ·
-                            <span th:text="${r.share}">0</span>%
-                        </p>
+            <div th:if="${stats.revenue.hasData}" class="revenue-chart-wrap"
+                 th:with="maxRev=${stats.revenue.rows[0].revenue}">
+                <div class="revenue-y-axis mono" aria-hidden="true">
+                    <span th:text="${@fmt.vnd(maxRev)}">0 ₫</span>
+                    <span th:text="${@fmt.vnd(maxRev.multiply(new java.math.BigDecimal('3')).divide(new java.math.BigDecimal('4'), 0, T(java.math.RoundingMode).HALF_UP))}">0 ₫</span>
+                    <span th:text="${@fmt.vnd(maxRev.divide(new java.math.BigDecimal('2'), 0, T(java.math.RoundingMode).HALF_UP))}">0 ₫</span>
+                    <span th:text="${@fmt.vnd(maxRev.divide(new java.math.BigDecimal('4'), 0, T(java.math.RoundingMode).HALF_UP))}">0 ₫</span>
+                    <span>0 ₫</span>
+                </div>
+                <div class="revenue-chart">
+                    <div th:each="r, st : ${stats.revenue.rows}" class="revenue-col">
+                        <div class="revenue-col-track">
+                            <div class="revenue-col-bar" th:style="|height: ${r.percent}%|">
+                                <p class="revenue-col-value mono" th:text="${@fmt.vnd(r.revenue)}">0 ₫</p>
+                                <div class="revenue-col-fill" th:classappend="${st.first} ? ' top' : ''"></div>
+                            </div>
+                        </div>
+                        <div class="revenue-col-body">
+                            <p class="revenue-col-name" th:text="${r.movieTitle}" th:title="${r.movieTitle}">Phim</p>
+                            <p class="revenue-col-meta mono" th:title="${r.bookingCount} + ' đơn đặt vé'">
+                                <span th:text="${r.seatCount}">0</span> vé ·
+                                <span th:text="${r.share}">0</span>%
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -212,7 +223,8 @@
             <div class="occ-summary-item">
                 <span>Tỷ lệ lấp đầy</span>
                 <strong class="mono" style="color:var(--accent)"
-                        th:text="${#strings.replace(#numbers.formatDecimal(occupancy.summary.occupancy != null ? occupancy.summary.occupancy : 0, 1, 1), '.', ',')} + ' %'">0 %</strong>
+                        th:with="occVal=${occupancy.summary.totalSeats != null and occupancy.summary.totalSeats > 0 ? (occupancy.summary.bookedSeats * 100.0 / occupancy.summary.totalSeats) : (occupancy.summary.occupancy != null ? occupancy.summary.occupancy : 0)}"
+                        th:text="${(occVal > 0 and occVal < 0.01 ? #strings.replace(#numbers.formatDecimal(occVal, 1, 3), '.', ',') : (occVal > 0 and occVal < 0.1 ? #strings.replace(#numbers.formatDecimal(occVal, 1, 2), '.', ',') : #strings.replace(#numbers.formatDecimal(occVal, 1, 1), '.', ',')))} + ' %'">0 %</strong>
             </div>
         </div>
 
@@ -230,7 +242,6 @@
                 <div class="occ-chart-wrap">
                     <canvas id="occCinemaChart"></canvas>
                 </div>
-                <div class="occ-cinema-legend" id="occCinemaLegend" aria-label="Chú thích tên rạp"></div>
             </div>
 
             <div class="occ-chart-card">
@@ -340,8 +351,18 @@
             var cinemas = window.__occCinemas || [];
             var slots = window.__occSlots || [];
 
+            function occValue(item) {
+                if (!item) return 0;
+                var b = Number(item.booked_seats) || 0;
+                var t = Number(item.total_seats) || 0;
+                if (t > 0) return (b / t) * 100;
+                return Number(item.occupancy) || 0;
+            }
+
             function pct(value) {
                 var v = Number(value) || 0;
+                if (v > 0 && v < 0.01) return v.toFixed(3).replace('.', ',') + '%';
+                if (v > 0 && v < 0.1) return v.toFixed(2).replace('.', ',') + '%';
                 return v.toFixed(1).replace('.', ',') + '%';
             }
 
@@ -373,39 +394,27 @@
 
             var cinemaCanvas = document.getElementById('occCinemaChart');
             if (cinemaCanvas && window.Chart && cinemas.length) {
-                var cinemaPalette = [
-                    '#2563eb',
-                    '#0d9488',
-                    '#ea580c',
-                    '#7c3aed',
-                    '#db2777',
-                    '#ca8a04',
-                    '#16a34a',
-                    '#4f46e5'
-                ];
-                var cinemaColors = cinemas.map(function (c, i) {
-                    return cinemaPalette[i % cinemaPalette.length];
-                });
-                var maxCinema = Math.max(1, Math.max.apply(null, cinemas.map(function (c) {
-                    return Number(c.occupancy) || 0;
-                })) * 1.35);
-
+                var cinemaValues = cinemas.map(occValue);
+                var peakCinema = Math.max.apply(null, cinemaValues);
+                var maxCinema = peakCinema > 0 ? peakCinema * 1.35 : 1;
+                function shortCinema(name) {
+                    return String(name || '').replace(/^CQS Cinema\s*/i, '');
+                }
                 new Chart(cinemaCanvas, {
                     type: 'bar',
                     data: {
-                        labels: cinemas.map(function (c) { return c.cinema_name || ''; }),
+                        labels: cinemas.map(function (c) { return shortCinema(c.cinema_name); }),
                         datasets: [{
-                            data: cinemas.map(function (c) { return Number(c.occupancy) || 0; }),
-                            backgroundColor: cinemaColors,
+                            data: cinemaValues,
+                            backgroundColor: cinemaValues.map(function (v) { return barColor(v); }),
                             borderRadius: 6,
-                            barThickness: 38,
                             maxBarThickness: 48
                         }]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        layout: { padding: { top: 24, bottom: 26, left: 2, right: 2 } },
+                        layout: { padding: { top: 24, left: 2, right: 2 } },
                         plugins: {
                             legend: { display: false },
                             tooltip: {
@@ -415,7 +424,7 @@
                                     },
                                     label: function (ctx) {
                                         var c = cinemas[ctx.dataIndex];
-                                        return seats(c.booked_seats) + '/' + seats(c.total_seats) + ' ghế · ' + pct(c.occupancy);
+                                        return seats(c.booked_seats) + '/' + seats(c.total_seats) + ' ghế · ' + pct(cinemaValues[ctx.dataIndex]);
                                     }
                                 }
                             }
@@ -429,82 +438,31 @@
                             },
                             x: {
                                 grid: { display: false },
-                                ticks: { display: false }
+                                ticks: { color: '#374151', font: { size: 11, weight: '600' } }
                             }
                         }
                     },
                     plugins: [{
-                        id: 'cinemaTopLabelsAndSwatches',
+                        id: 'cinemaTopLabels',
                         afterDatasetsDraw: function (chart) {
-                            drawTopLabel(chart, cinemas, function (c) { return pct(c.occupancy); });
-                            var ctx = chart.ctx;
-                            var meta = chart.getDatasetMeta(0);
-                            var baseY = chart.scales.y.bottom + 8;
-                            var size = 14;
-                            ctx.save();
-                            meta.data.forEach(function (bar, i) {
-                                if (!cinemas[i]) return;
-                                var x = bar.x - size / 2;
-                                var y = baseY;
-                                var r = 4;
-                                ctx.fillStyle = cinemaColors[i];
-                                ctx.beginPath();
-                                ctx.moveTo(x + r, y);
-                                ctx.lineTo(x + size - r, y);
-                                ctx.quadraticCurveTo(x + size, y, x + size, y + r);
-                                ctx.lineTo(x + size, y + size - r);
-                                ctx.quadraticCurveTo(x + size, y + size, x + size - r, y + size);
-                                ctx.lineTo(x + r, y + size);
-                                ctx.quadraticCurveTo(x, y + size, x, y + size - r);
-                                ctx.lineTo(x, y + r);
-                                ctx.quadraticCurveTo(x, y, x + r, y);
-                                ctx.closePath();
-                                ctx.fill();
-                            });
-                            ctx.restore();
+                            drawTopLabel(chart, cinemas, function (c) { return pct(occValue(c)); });
                         }
                     }]
                 });
-
-                var legendEl = document.getElementById('occCinemaLegend');
-                if (legendEl) {
-                    legendEl.innerHTML = '';
-                    cinemas.forEach(function (c, i) {
-                        var item = document.createElement('div');
-                        item.className = 'occ-legend-item';
-
-                        var swatch = document.createElement('span');
-                        swatch.className = 'occ-legend-swatch';
-                        swatch.style.backgroundColor = cinemaColors[i];
-
-                        var name = document.createElement('span');
-                        name.className = 'occ-legend-name';
-                        name.textContent = c.cinema_name || 'Rạp';
-
-                        var meta = document.createElement('span');
-                        meta.className = 'occ-legend-meta mono';
-                        meta.textContent = seats(c.booked_seats) + '/' + seats(c.total_seats) + ' · ' + pct(c.occupancy);
-
-                        item.appendChild(swatch);
-                        item.appendChild(name);
-                        item.appendChild(meta);
-                        legendEl.appendChild(item);
-                    });
-                }
             }
 
             var slotCanvas = document.getElementById('occSlotChart');
             if (slotCanvas && window.Chart && slots.length) {
-                var maxSlot = Math.max(1, Math.max.apply(null, slots.map(function (s) {
-                    return Number(s.occupancy) || 0;
-                })) * 1.35);
+                var slotValues = slots.map(occValue);
+                var peakSlot = Math.max.apply(null, slotValues);
+                var maxSlot = peakSlot > 0 ? peakSlot * 1.35 : 1;
                 new Chart(slotCanvas, {
                     type: 'bar',
                     data: {
                         labels: slots.map(function (s) { return s.slot; }),
                         datasets: [{
-                            data: slots.map(function (s) { return Number(s.occupancy) || 0; }),
-                            backgroundColor: slots.map(function (s) { return barColor(s.occupancy); }),
+                            data: slotValues,
+                            backgroundColor: slotValues.map(function (v) { return barColor(v); }),
                             borderRadius: 6,
                             barThickness: 34,
                             maxBarThickness: 42
@@ -520,7 +478,7 @@
                                 callbacks: {
                                     label: function (ctx) {
                                         var s = slots[ctx.dataIndex];
-                                        return seats(s.booked_seats) + '/' + seats(s.total_seats) + ' ghế · ' + pct(s.occupancy);
+                                        return seats(s.booked_seats) + '/' + seats(s.total_seats) + ' ghế · ' + pct(slotValues[ctx.dataIndex]);
                                     }
                                 }
                             }
@@ -541,7 +499,7 @@
                     plugins: [{
                         id: 'slotTopLabels',
                         afterDatasetsDraw: function (chart) {
-                            drawTopLabel(chart, slots, function (s) { return pct(s.occupancy); });
+                            drawTopLabel(chart, slots, function (s) { return pct(occValue(s)); });
                         }
                     }]
                 });
