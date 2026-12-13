@@ -11,6 +11,13 @@
 
         <main class="app-main">
             <div class="app-content">
+                <!-- Hiển thị thông báo lỗi/thành công từ flash attributes -->
+                <div th:if="${error}" class="card px-5 py-3 mb-4" style="border-left:4px solid #C8102E;background:#FEF2F2;color:#991B1B;font-size:13px;font-weight:600">
+                    <span th:text="${error}">Lỗi</span>
+                </div>
+                <div th:if="${success}" class="card px-5 py-3 mb-4" style="border-left:4px solid #059669;background:#ECFDF5;color:#065F46;font-size:13px;font-weight:600">
+                    <span th:text="${success}">Thành công</span>
+                </div>
                 <th:block th:insert="${content}"></th:block>
             </div>
         </main>

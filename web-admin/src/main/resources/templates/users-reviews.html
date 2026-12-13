@@ -8,7 +8,6 @@
         <i data-lucide="users" style="width:32px;height:32px;color:#C8102E"></i>
         <div>
             <h2 class="text-lg font-black text-white">Users &amp; Đánh giá</h2>
-            <p class="text-xs" style="color:#D4A0A8">Dữ liệu đọc từ <span>api-mobile.chausu.name.vn</span></p>
         </div>
     </div>
 
@@ -231,7 +230,12 @@
                     </div>
                     <div>
                         <label class="label" for="userGender">Giới tính</label>
-                        <input id="userGender" name="gender" placeholder="male / female" class="input" style="background:#fff">
+                        <select id="userGender" name="gender" class="input" style="background:#fff">
+                            <option value="">—</option>
+                            <option value="nam">Nam</option>
+                            <option value="nu">Nữ</option>
+                            <option value="khac">Khác</option>
+                        </select>
                     </div>
                     <div>
                         <label class="label" for="userDob">Ngày sinh</label>
