@@ -3,7 +3,8 @@ package vn.cqs.admin.service;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.AbstractResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -33,6 +34,7 @@ import vn.cqs.admin.dto.SnackDto;
 import vn.cqs.admin.dto.UserDto;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -91,22 +93,66 @@ public class BackendApiClient {
     }
 
     public String uploadMoviePoster(MultipartFile file, String token) {
+        return uploadMovieMedia(
+                "/api/movies/upload-poster",
+                "poster",
+                "poster_url",
+                "poster.jpg",
+                "ảnh poster",
+                file,
+                token
+        );
+    }
+
+    public String uploadMovieTrailer(MultipartFile file, String token) {
+        return uploadMovieMedia(
+                "/api/movies/upload-trailer",
+                "trailer",
+                "trailer_url",
+                "trailer.mp4",
+                "video trailer",
+                file,
+                token
+        );
+    }
+
+    private String uploadMovieMedia(
+            String uri,
+            String fieldName,
+            String responseKey,
+            String defaultFilename,
+            String label,
+            MultipartFile file,
+            String token
+    ) {
         if (file == null || file.isEmpty()) {
-            throw new BackendApiException(400, "Vui lòng chọn file ảnh poster.");
+            throw new BackendApiException(400, "Vui lòng chọn file " + label + ".");
         }
         try {
-            byte[] bytes = file.getBytes();
             String originalFilename = file.getOriginalFilename();
-            String safeFilename = (originalFilename != null && !originalFilename.isBlank())
-                    ? originalFilename
-                    : "poster.jpg";
+            Resource resource = (originalFilename != null && !originalFilename.isBlank())
+                    ? file.getResource()
+                    : new AbstractResource() {
+                        @Override
+                        public String getDescription() {
+                            return "Uploaded file [" + defaultFilename + "]";
+                        }
 
-            ByteArrayResource resource = new ByteArrayResource(bytes) {
-                @Override
-                public String getFilename() {
-                    return safeFilename;
-                }
-            };
+                        @Override
+                        public String getFilename() {
+                            return defaultFilename;
+                        }
+
+                        @Override
+                        public long contentLength() {
+                            return file.getSize();
+                        }
+
+                        @Override
+                        public InputStream getInputStream() throws IOException {
+                            return file.getInputStream();
+                        }
+                    };
 
             HttpHeaders fileHeaders = new HttpHeaders();
             MediaType fileMediaType = MediaType.APPLICATION_OCTET_STREAM;
@@ -120,10 +166,10 @@ public class BackendApiClient {
             fileHeaders.setContentType(fileMediaType);
 
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-            body.add("poster", new HttpEntity<>(resource, fileHeaders));
+            body.add(fieldName, new HttpEntity<>(resource, fileHeaders));
 
             RestClient.RequestBodySpec spec = backendRestClient.post()
-                    .uri("/api/movies/upload-poster")
+                    .uri(uri)
                     .contentType(MediaType.MULTIPART_FORM_DATA);
             if (token != null && !token.isBlank()) {
                 spec = spec.header("Authorization", "Bearer " + token);
@@ -135,14 +181,12 @@ public class BackendApiClient {
                     });
 
             if (response != null && response.getDuLieu() != null) {
-                Object url = response.getDuLieu().get("poster_url");
+                Object url = response.getDuLieu().get(responseKey);
                 if (url != null && !String.valueOf(url).isBlank()) {
                     return String.valueOf(url);
                 }
             }
-            throw new BackendApiException(502, "Backend không trả về URL poster sau khi tải ảnh.");
-        } catch (IOException ex) {
-            throw new BackendApiException(400, "Không đọc được file ảnh poster: " + ex.getMessage());
+            throw new BackendApiException(502, "Backend không trả về URL " + label + " sau khi tải lên.");
         } catch (RestClientResponseException ex) {
             throw new BackendApiException(ex.getStatusCode().value(), extractMessage(ex));
         }

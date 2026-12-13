@@ -1,10 +1,5 @@
 const movieService = require('../services/movieService');
-const authMiddleware = require('../middlewares/authMiddleware');
-const {
-    layPublicBaseUrl,
-    taoUrlPosterCongKhai,
-    xoaFileTamAnToan
-} = require('../utils/moviePosterStorage');
+const { xoaFileAnToan } = require('../middlewares/movieUploadMiddleware');
 
 // lấy danh sách phim đang chiếu
 const getNowShowing = async (req, res) => {
@@ -38,12 +33,12 @@ const getComingSoon = async (req, res) => {
 const searchMovies = async (req, res) => {
     try {
         const { keyword } = req.query;
-        
+
         // Bắt lỗi nếu frontend gọi API mà không truyền từ khóa
         if (!keyword) {
-            return res.status(400).json({ 
-                trangThai: "Thất bại", 
-                chiTiet: "Vui lòng nhập từ khóa tìm kiếm" 
+            return res.status(400).json({
+                trangThai: "Thất bại",
+                chiTiet: "Vui lòng nhập từ khóa tìm kiếm"
             });
         }
 
@@ -63,7 +58,7 @@ const filterMovies = async (req, res) => {
     try {
         const { status, genre, year } = req.query;
         const danhSachPhim = await movieService.locPhim(status, genre, year);
-        
+
         res.status(200).json({
             trangThai: "Thành công",
             soLuong: danhSachPhim.length,
@@ -109,8 +104,8 @@ const getAllMoviesAdmin = async (req, res) => {
     }
 };
 
-// Upload ảnh poster phim (Admin)
-const uploadMoviePoster = async (req, res) => {
+// Admin: Upload ảnh poster phim vào /upload/movies/posters
+const uploadPoster = async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({
@@ -119,7 +114,7 @@ const uploadMoviePoster = async (req, res) => {
             });
         }
 
-        const posterUrl = taoUrlPosterCongKhai(req, req.file.filename);
+        const posterUrl = movieService.taoUrlPosterCongKhai(req, req.file.filename);
         return res.status(201).json({
             trangThai: "Thành công",
             thongBao: "Tải ảnh poster phim thành công",
@@ -127,24 +122,63 @@ const uploadMoviePoster = async (req, res) => {
             duLieu: {
                 poster_url: posterUrl,
                 filename: req.file.filename,
-                path: `/uploads/movies/${req.file.filename}`
+                path: `/upload/movies/posters/${req.file.filename}`
             }
         });
     } catch (error) {
         if (req.file) {
-            xoaFileTamAnToan(req.file.path);
+            xoaFileAnToan(req.file.path);
         }
         return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
     }
 };
 
+// Admin: Upload video trailer phim vào /upload/movies/trailers
+const uploadTrailer = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                trangThai: "Thất bại",
+                thongBao: "Vui lòng chọn file video trailer!"
+            });
+        }
+
+        const trailerUrl = movieService.taoUrlTrailerCongKhai(req, req.file.filename);
+        return res.status(201).json({
+            trangThai: "Thành công",
+            thongBao: "Tải video trailer phim thành công",
+            trailer_url: trailerUrl,
+            duLieu: {
+                trailer_url: trailerUrl,
+                filename: req.file.filename,
+                path: `/upload/movies/trailers/${req.file.filename}`
+            }
+        });
+    } catch (error) {
+        if (req.file) {
+            xoaFileAnToan(req.file.path);
+        }
+        return res.status(500).json({ trangThai: "Thất bại", chiTiet: error.message });
+    }
+};
+
+const layFilesMedia = (req) => {
+    const posterFile = req.files && req.files.poster ? req.files.poster[0] : null;
+    const trailerFile = req.files && req.files.trailer ? req.files.trailer[0] : null;
+    return { posterFile, trailerFile };
+};
+
 // Tạo phim mới (Admin)
 const createMovie = async (req, res) => {
+    const { posterFile, trailerFile } = layFilesMedia(req);
     try {
-        const publicBaseUrl = layPublicBaseUrl(req);
+        const publicBaseUrl = movieService.layPublicBaseUrl(req);
         const payload = { ...(req.body || {}) };
-        if (req.file) {
-            payload.poster_url = taoUrlPosterCongKhai(req, req.file.filename);
+        if (posterFile) {
+            payload.poster_url = movieService.taoUrlPosterCongKhai(req, posterFile.filename);
+        }
+        if (trailerFile) {
+            payload.trailer_url = movieService.taoUrlTrailerCongKhai(req, trailerFile.filename);
         }
         const ketQua = await movieService.taoPhim(payload, publicBaseUrl);
         res.status(201).json({
@@ -153,9 +187,8 @@ const createMovie = async (req, res) => {
             duLieu: ketQua
         });
     } catch (error) {
-        if (req.file) {
-            xoaFileTamAnToan(req.file.path);
-        }
+        if (posterFile) xoaFileAnToan(posterFile.path);
+        if (trailerFile) xoaFileAnToan(trailerFile.path);
         if (error.message.includes('đã tồn tại')) {
             return res.status(409).json({ trangThai: "Thất bại", chiTiet: error.message });
         }
@@ -165,11 +198,15 @@ const createMovie = async (req, res) => {
 
 // Cập nhật phim (Admin)
 const updateMovie = async (req, res) => {
+    const { posterFile, trailerFile } = layFilesMedia(req);
     try {
-        const publicBaseUrl = layPublicBaseUrl(req);
+        const publicBaseUrl = movieService.layPublicBaseUrl(req);
         const payload = { ...(req.body || {}) };
-        if (req.file) {
-            payload.poster_url = taoUrlPosterCongKhai(req, req.file.filename);
+        if (posterFile) {
+            payload.poster_url = movieService.taoUrlPosterCongKhai(req, posterFile.filename);
+        }
+        if (trailerFile) {
+            payload.trailer_url = movieService.taoUrlTrailerCongKhai(req, trailerFile.filename);
         }
         const ketQua = await movieService.capNhatPhim(req.params.id, payload, publicBaseUrl);
         res.status(200).json({
@@ -178,9 +215,8 @@ const updateMovie = async (req, res) => {
             duLieu: ketQua
         });
     } catch (error) {
-        if (req.file) {
-            xoaFileTamAnToan(req.file.path);
-        }
+        if (posterFile) xoaFileAnToan(posterFile.path);
+        if (trailerFile) xoaFileAnToan(trailerFile.path);
         if (error.message === 'Không tìm thấy bộ phim này') {
             return res.status(404).json({ trangThai: "Thất bại", chiTiet: error.message });
         }
@@ -212,7 +248,8 @@ module.exports = {
     filterMovies,
     getMovieDetail,
     getAllMoviesAdmin,
-    uploadMoviePoster,
+    uploadPoster,
+    uploadTrailer,
     createMovie,
     updateMovie,
     deleteMovie

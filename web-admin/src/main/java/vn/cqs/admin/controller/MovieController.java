@@ -101,14 +101,19 @@ public class MovieController {
     @PostMapping("/create")
     public String createMovie(
             @RequestParam("title") String title,
-            @RequestParam("status") String status,
+            @RequestParam(value = "director", required = false) String director,
+            @RequestParam(value = "actors", required = false) String actors,
             @RequestParam(value = "genre", required = false) String genre,
-            @RequestParam("releaseDate") String releaseDate,
+            @RequestParam(value = "language", required = false) String language,
             @RequestParam(value = "ageRating", required = false) String ageRating,
-            @RequestParam(value = "durationMinutes", required = false) Integer durationMinutes,
             @RequestParam(value = "description", required = false) String description,
+            @RequestParam("durationMinutes") Integer durationMinutes,
+            @RequestParam(value = "releaseDate", required = false) String releaseDate,
+            @RequestParam(value = "status", defaultValue = "coming_soon") String status,
             @RequestParam(value = "posterUrl", required = false) String posterUrl,
             @RequestParam(value = "posterFile", required = false) MultipartFile posterFile,
+            @RequestParam(value = "trailerUrl", required = false) String trailerUrl,
+            @RequestParam(value = "trailerFile", required = false) MultipartFile trailerFile,
             RedirectAttributes redirectAttributes
     ) {
         String token = CurrentUser.token();
@@ -117,16 +122,11 @@ public class MovieController {
             return "redirect:/movies";
         }
         try {
-            String resolvedPosterUrl = resolvePosterUrl(posterFile, posterUrl, token);
-            Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("title", title);
-            payload.put("status", status);
-            payload.put("genre", genre);
-            payload.put("release_date", releaseDate);
-            payload.put("age_rating", ageRating);
-            payload.put("duration_minutes", durationMinutes);
-            payload.put("description", description);
-            payload.put("poster_url", resolvedPosterUrl);
+            Map<String, Object> payload = buildMoviePayload(
+                    title, director, actors, genre, language, ageRating, description,
+                    durationMinutes, releaseDate, status, posterUrl, posterFile,
+                    trailerUrl, trailerFile, token
+            );
             apiClient.createMovie(payload, token);
             redirectAttributes.addFlashAttribute("success", "Đã tạo phim " + title);
         } catch (Exception ex) {
@@ -139,14 +139,19 @@ public class MovieController {
     public String updateMovie(
             @PathVariable("id") long id,
             @RequestParam("title") String title,
-            @RequestParam("status") String status,
+            @RequestParam(value = "director", required = false) String director,
+            @RequestParam(value = "actors", required = false) String actors,
             @RequestParam(value = "genre", required = false) String genre,
-            @RequestParam("releaseDate") String releaseDate,
+            @RequestParam(value = "language", required = false) String language,
             @RequestParam(value = "ageRating", required = false) String ageRating,
-            @RequestParam(value = "durationMinutes", required = false) Integer durationMinutes,
             @RequestParam(value = "description", required = false) String description,
+            @RequestParam("durationMinutes") Integer durationMinutes,
+            @RequestParam(value = "releaseDate", required = false) String releaseDate,
+            @RequestParam(value = "status", defaultValue = "coming_soon") String status,
             @RequestParam(value = "posterUrl", required = false) String posterUrl,
             @RequestParam(value = "posterFile", required = false) MultipartFile posterFile,
+            @RequestParam(value = "trailerUrl", required = false) String trailerUrl,
+            @RequestParam(value = "trailerFile", required = false) MultipartFile trailerFile,
             RedirectAttributes redirectAttributes
     ) {
         String token = CurrentUser.token();
@@ -155,22 +160,53 @@ public class MovieController {
             return "redirect:/movies";
         }
         try {
-            String resolvedPosterUrl = resolvePosterUrl(posterFile, posterUrl, token);
-            Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("title", title);
-            payload.put("status", status);
-            payload.put("genre", genre);
-            payload.put("release_date", releaseDate);
-            payload.put("age_rating", ageRating);
-            payload.put("duration_minutes", durationMinutes);
-            payload.put("description", description);
-            payload.put("poster_url", resolvedPosterUrl);
+            Map<String, Object> payload = buildMoviePayload(
+                    title, director, actors, genre, language, ageRating, description,
+                    durationMinutes, releaseDate, status, posterUrl, posterFile,
+                    trailerUrl, trailerFile, token
+            );
             apiClient.updateMovie(id, payload, token);
             redirectAttributes.addFlashAttribute("success", "Đã cập nhật phim " + title);
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("error", "Cập nhật phim thất bại: " + ex.getMessage());
         }
         return "redirect:/movies";
+    }
+
+    private Map<String, Object> buildMoviePayload(
+            String title,
+            String director,
+            String actors,
+            String genre,
+            String language,
+            String ageRating,
+            String description,
+            Integer durationMinutes,
+            String releaseDate,
+            String status,
+            String posterUrl,
+            MultipartFile posterFile,
+            String trailerUrl,
+            MultipartFile trailerFile,
+            String token
+    ) {
+        String resolvedPosterUrl = resolvePosterUrl(posterFile, posterUrl, token);
+        String resolvedTrailerUrl = resolveTrailerUrl(trailerFile, trailerUrl, token);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("title", title);
+        payload.put("director", director);
+        payload.put("actors", actors);
+        payload.put("genre", genre);
+        payload.put("language", language);
+        payload.put("age_rating", ageRating);
+        payload.put("description", description);
+        payload.put("duration_minutes", durationMinutes);
+        payload.put("release_date", releaseDate);
+        payload.put("poster_url", resolvedPosterUrl);
+        payload.put("trailer_url", resolvedTrailerUrl);
+        payload.put("status", status);
+        return payload;
     }
 
     private String resolvePosterUrl(MultipartFile posterFile, String posterUrl, String token) {
@@ -181,6 +217,16 @@ public class MovieController {
             return null;
         }
         return posterUrl.trim();
+    }
+
+    private String resolveTrailerUrl(MultipartFile trailerFile, String trailerUrl, String token) {
+        if (trailerFile != null && !trailerFile.isEmpty()) {
+            return apiClient.uploadMovieTrailer(trailerFile, token);
+        }
+        if (trailerUrl == null || trailerUrl.isBlank()) {
+            return null;
+        }
+        return trailerUrl.trim();
     }
 
     @PostMapping("/{id}/delete")

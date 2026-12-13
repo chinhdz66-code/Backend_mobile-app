@@ -17,6 +17,7 @@ services:
       - .env
     volumes:
       - ./uploads:/app/uploads
+      - ./upload:/app/upload
     networks:
       - app-network
 

@@ -2,36 +2,34 @@ const express = require('express');
 const router = express.Router();
 const movieController = require('../controllers/movieController');
 const authMiddleware = require('../middlewares/authMiddleware');
-const {
-    uploadPosterMiddleware,
-    optionalUploadPosterMiddleware
-} = require('../utils/moviePosterStorage');
+const movieUploadMiddleware = require('../middlewares/movieUploadMiddleware');
 
-//Phân luồng:
-// lấy danh sách phim đang chiếu 
+// Phân luồng công khai:
+// Lấy danh sách phim đang chiếu
 router.get('/now-showing', movieController.getNowShowing);
 
-// lấy danh sach phim sắp chiếu
+// Lấy danh sách phim sắp chiếu
 router.get('/coming-soon', movieController.getComingSoon);
 
-// tìm kiếm phim nhanh theo tên
+// Tìm kiếm phim nhanh theo tên
 router.get('/search', movieController.searchMovies);
 
-// lọc phim nâng cao theo nhiều tiêu chí: trạng thái, thể loại, năm phát hành
+// Lọc phim nâng cao theo nhiều tiêu chí: trạng thái, thể loại, năm phát hành
 router.get('/filter', movieController.filterMovies);
 
-// Lấy tất cả phim (Admin)
+// Admin: Lấy tất cả phim
 router.get('/all', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieController.getAllMoviesAdmin);
 
-// lấy chi tiết phim theo movieId
+// Lấy chi tiết phim theo movieId
 router.get('/:id', movieController.getMovieDetail);
 
-// Upload ảnh poster phim vào thư mục uploads/movies (Admin)
-router.post('/upload-poster', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, uploadPosterMiddleware, movieController.uploadMoviePoster);
+// Admin: Upload poster vào /upload/movies/posters và trailer vào /upload/movies/trailers
+router.post('/upload-poster', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieUploadMiddleware.uploadPoster, movieController.uploadPoster);
+router.post('/upload-trailer', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieUploadMiddleware.uploadTrailer, movieController.uploadTrailer);
 
-// CRUD dành cho Admin
-router.post('/', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, optionalUploadPosterMiddleware, movieController.createMovie);
-router.put('/:id', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, optionalUploadPosterMiddleware, movieController.updateMovie);
+// Admin: CRUD phim
+router.post('/', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieUploadMiddleware.uploadMovieMedia, movieController.createMovie);
+router.put('/:id', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieUploadMiddleware.uploadMovieMedia, movieController.updateMovie);
 router.delete('/:id', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieController.deleteMovie);
 
 module.exports = router;

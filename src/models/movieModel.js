@@ -18,12 +18,17 @@ const layTatCaPhim = async () => {
         SELECT 
             movie_id,
             title,
-            poster_url,
+            director,
+            actors,
             genre,
-            release_date,
-            status,
+            language,
             age_rating,
-            duration_minutes
+            description,
+            duration_minutes,
+            release_date,
+            poster_url,
+            trailer_url,
+            status
         FROM Movies
         ORDER BY movie_id ASC
     `;
@@ -37,12 +42,17 @@ const timPhimTheoId = async (movieId) => {
         SELECT 
             movie_id,
             title,
-            poster_url,
+            director,
+            actors,
             genre,
-            release_date,
-            status,
+            language,
             age_rating,
-            duration_minutes
+            description,
+            duration_minutes,
+            release_date,
+            poster_url,
+            trailer_url,
+            status
         FROM Movies
         WHERE movie_id = ?
     `;
@@ -53,17 +63,35 @@ const timPhimTheoId = async (movieId) => {
 // Tạo phim mới
 const taoPhim = async (data) => {
     const query = `
-        INSERT INTO Movies (title, poster_url, genre, release_date, status, age_rating, duration_minutes)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO Movies (
+            title,
+            director,
+            actors,
+            genre,
+            language,
+            age_rating,
+            description,
+            duration_minutes,
+            release_date,
+            poster_url,
+            trailer_url,
+            status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const [result] = await pool.query(query, [
         data.title,
-        data.poster_url || null,
+        data.director || null,
+        data.actors || null,
         data.genre || null,
-        data.release_date,
-        data.status,
+        data.language || null,
         data.age_rating || null,
-        data.duration_minutes || null
+        data.description || null,
+        data.duration_minutes,
+        data.release_date || null,
+        data.poster_url || null,
+        data.trailer_url || null,
+        data.status || 'coming_soon'
     ]);
     return result.insertId;
 };
@@ -72,17 +100,34 @@ const taoPhim = async (data) => {
 const capNhatPhim = async (movieId, data) => {
     const query = `
         UPDATE Movies
-        SET title = ?, poster_url = ?, genre = ?, release_date = ?, status = ?, age_rating = ?, duration_minutes = ?
+        SET
+            title = ?,
+            director = ?,
+            actors = ?,
+            genre = ?,
+            language = ?,
+            age_rating = ?,
+            description = ?,
+            duration_minutes = ?,
+            release_date = ?,
+            poster_url = ?,
+            trailer_url = ?,
+            status = ?
         WHERE movie_id = ?
     `;
     const [result] = await pool.query(query, [
         data.title,
-        data.poster_url || null,
+        data.director || null,
+        data.actors || null,
         data.genre || null,
-        data.release_date,
-        data.status,
+        data.language || null,
         data.age_rating || null,
-        data.duration_minutes || null,
+        data.description || null,
+        data.duration_minutes,
+        data.release_date || null,
+        data.poster_url || null,
+        data.trailer_url || null,
+        data.status || 'coming_soon',
         movieId
     ]);
     return result.affectedRows > 0;

@@ -83,7 +83,7 @@ public class GlobalModelAdvice {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public String handleMaxUploadSize(MaxUploadSizeExceededException ex, RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute("error", "Dung lượng ảnh tải lên vượt quá giới hạn tối đa 10MB.");
+        redirectAttributes.addFlashAttribute("error", "Dung lượng file tải lên vượt quá giới hạn (poster tối đa 10MB, trailer tối đa 80MB).");
         return "redirect:/movies";
     }
 

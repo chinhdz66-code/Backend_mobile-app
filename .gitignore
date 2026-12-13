@@ -2,5 +2,7 @@ node_modules/
 .env
 uploads/avatars/*
 !uploads/avatars/.gitkeep
-uploads/movies/*
-!uploads/movies/.gitkeep
+upload/movies/posters/*
+!upload/movies/posters/.gitkeep
+upload/movies/trailers/*
+!upload/movies/trailers/.gitkeep
