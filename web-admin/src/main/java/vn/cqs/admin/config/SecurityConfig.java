@@ -25,7 +25,7 @@ public class SecurityConfig {
                                 "/css/**", "/js/**", "/images/**",
                                 "/*.jpg", "/*.png", "/*.svg", "/favicon.ico"
                         ).permitAll()
-                        .anyRequest().permitAll()
+                        .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
                         .loginPage("/login")
@@ -40,7 +40,7 @@ public class SecurityConfig {
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/login?logout")
+                        .logoutSuccessUrl("/login")
                         .permitAll()
                 );
         return http.build();
