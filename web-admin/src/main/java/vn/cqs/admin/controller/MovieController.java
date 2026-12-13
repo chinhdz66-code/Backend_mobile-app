@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.cqs.admin.dto.MovieDto;
 import vn.cqs.admin.dto.ReviewDto;
@@ -107,6 +108,7 @@ public class MovieController {
             @RequestParam(value = "durationMinutes", required = false) Integer durationMinutes,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "posterUrl", required = false) String posterUrl,
+            @RequestParam(value = "posterFile", required = false) MultipartFile posterFile,
             RedirectAttributes redirectAttributes
     ) {
         String token = CurrentUser.token();
@@ -115,6 +117,7 @@ public class MovieController {
             return "redirect:/movies";
         }
         try {
+            String resolvedPosterUrl = resolvePosterUrl(posterFile, posterUrl, token);
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("title", title);
             payload.put("status", status);
@@ -123,7 +126,7 @@ public class MovieController {
             payload.put("age_rating", ageRating);
             payload.put("duration_minutes", durationMinutes);
             payload.put("description", description);
-            payload.put("poster_url", posterUrl);
+            payload.put("poster_url", resolvedPosterUrl);
             apiClient.createMovie(payload, token);
             redirectAttributes.addFlashAttribute("success", "Đã tạo phim " + title);
         } catch (Exception ex) {
@@ -143,6 +146,7 @@ public class MovieController {
             @RequestParam(value = "durationMinutes", required = false) Integer durationMinutes,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "posterUrl", required = false) String posterUrl,
+            @RequestParam(value = "posterFile", required = false) MultipartFile posterFile,
             RedirectAttributes redirectAttributes
     ) {
         String token = CurrentUser.token();
@@ -151,6 +155,7 @@ public class MovieController {
             return "redirect:/movies";
         }
         try {
+            String resolvedPosterUrl = resolvePosterUrl(posterFile, posterUrl, token);
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("title", title);
             payload.put("status", status);
@@ -159,13 +164,23 @@ public class MovieController {
             payload.put("age_rating", ageRating);
             payload.put("duration_minutes", durationMinutes);
             payload.put("description", description);
-            payload.put("poster_url", posterUrl);
+            payload.put("poster_url", resolvedPosterUrl);
             apiClient.updateMovie(id, payload, token);
             redirectAttributes.addFlashAttribute("success", "Đã cập nhật phim " + title);
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("error", "Cập nhật phim thất bại: " + ex.getMessage());
         }
         return "redirect:/movies";
+    }
+
+    private String resolvePosterUrl(MultipartFile posterFile, String posterUrl, String token) {
+        if (posterFile != null && !posterFile.isEmpty()) {
+            return apiClient.uploadMoviePoster(posterFile, token);
+        }
+        if (posterUrl == null || posterUrl.isBlank()) {
+            return null;
+        }
+        return posterUrl.trim();
     }
 
     @PostMapping("/{id}/delete")

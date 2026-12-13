@@ -1,4 +1,8 @@
 const movieModel = require('../models/movieModel');
+const {
+    chuanHoaHoacTaiPosterVeThuMucMovies,
+    xoaFileTamAnToan
+} = require('../utils/moviePosterStorage');
 
 // xử lý lấy danh sách phim đang chiếu
 const layPhimDangChieu = async () => {
@@ -75,7 +79,7 @@ const layTatCaPhim = async () => {
 };
 
 // Tạo phim mới
-const taoPhim = async (payload) => {
+const taoPhim = async (payload, publicBaseUrl) => {
     const data = chuanHoaDuLieuPhim(payload);
 
     const existing = await movieModel.layTatCaPhim();
@@ -83,12 +87,23 @@ const taoPhim = async (payload) => {
         throw new Error(`Phim "${data.title}" đã tồn tại`);
     }
 
-    const newId = await movieModel.taoPhim(data);
-    return await movieModel.timPhimTheoId(newId);
+    const { posterUrl, downloadedFilePath } = await chuanHoaHoacTaiPosterVeThuMucMovies(
+        data.poster_url,
+        publicBaseUrl
+    );
+    data.poster_url = posterUrl;
+
+    try {
+        const newId = await movieModel.taoPhim(data);
+        return await movieModel.timPhimTheoId(newId);
+    } catch (error) {
+        xoaFileTamAnToan(downloadedFilePath);
+        throw error;
+    }
 };
 
 // Cập nhật phim
-const capNhatPhim = async (id, payload) => {
+const capNhatPhim = async (id, payload, publicBaseUrl) => {
     const movieId = Number(id);
     if (!Number.isInteger(movieId) || movieId <= 0) {
         throw new Error('ID phim không hợp lệ');
@@ -106,8 +121,19 @@ const capNhatPhim = async (id, payload) => {
         throw new Error(`Tên phim "${data.title}" đã được dùng cho phim khác`);
     }
 
-    await movieModel.capNhatPhim(movieId, data);
-    return await movieModel.timPhimTheoId(movieId);
+    const { posterUrl, downloadedFilePath } = await chuanHoaHoacTaiPosterVeThuMucMovies(
+        data.poster_url,
+        publicBaseUrl
+    );
+    data.poster_url = posterUrl;
+
+    try {
+        await movieModel.capNhatPhim(movieId, data);
+        return await movieModel.timPhimTheoId(movieId);
+    } catch (error) {
+        xoaFileTamAnToan(downloadedFilePath);
+        throw error;
+    }
 };
 
 // Xóa phim

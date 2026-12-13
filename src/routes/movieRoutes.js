@@ -2,6 +2,10 @@ const express = require('express');
 const router = express.Router();
 const movieController = require('../controllers/movieController');
 const authMiddleware = require('../middlewares/authMiddleware');
+const {
+    uploadPosterMiddleware,
+    optionalUploadPosterMiddleware
+} = require('../utils/moviePosterStorage');
 
 //Phân luồng:
 // lấy danh sách phim đang chiếu 
@@ -22,9 +26,12 @@ router.get('/all', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, mov
 // lấy chi tiết phim theo movieId
 router.get('/:id', movieController.getMovieDetail);
 
+// Upload ảnh poster phim vào thư mục uploads/movies (Admin)
+router.post('/upload-poster', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, uploadPosterMiddleware, movieController.uploadMoviePoster);
+
 // CRUD dành cho Admin
-router.post('/', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieController.createMovie);
-router.put('/:id', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieController.updateMovie);
+router.post('/', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, optionalUploadPosterMiddleware, movieController.createMovie);
+router.put('/:id', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, optionalUploadPosterMiddleware, movieController.updateMovie);
 router.delete('/:id', authMiddleware.xacThucToken, authMiddleware.kiemTraAdmin, movieController.deleteMovie);
 
 module.exports = router;

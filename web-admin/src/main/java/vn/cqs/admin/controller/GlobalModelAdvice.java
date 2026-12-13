@@ -3,7 +3,10 @@ package vn.cqs.admin.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.cqs.admin.dto.UserDto;
 import vn.cqs.admin.security.BackendPrincipal;
 import vn.cqs.admin.service.BackendApiClient;
@@ -76,6 +79,12 @@ public class GlobalModelAdvice {
         String last = parts[parts.length - 1];
         String prev = parts[parts.length - 2];
         return (prev.substring(0, 1) + last.substring(0, 1)).toUpperCase();
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public String handleMaxUploadSize(MaxUploadSizeExceededException ex, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("error", "Dung lượng ảnh tải lên vượt quá giới hạn tối đa 10MB.");
+        return "redirect:/movies";
     }
 
     private BackendPrincipal principal(Authentication authentication) {

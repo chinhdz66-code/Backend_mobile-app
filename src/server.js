@@ -20,9 +20,14 @@ app.use((err, req, res, next) => {
 
 // Kiểm tra kết nối tới Database
 const pool = require('./database');
+const { UPLOADS_ROOT_DIR, damBaoThuMucMovies } = require('./utils/moviePosterStorage');
 
-// Mở quyền truy cập công khai thư mục uploads qua URL
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Đảm bảo thư mục lưu poster phim luôn tồn tại
+damBaoThuMucMovies();
+
+// Mở quyền truy cập công khai thư mục uploads qua URL (hỗ trợ cả /uploads và /upload)
+app.use('/uploads', express.static(UPLOADS_ROOT_DIR));
+app.use('/upload', express.static(UPLOADS_ROOT_DIR));
 
 // Dự phòng docker/ không có thì dùng port 8080
 const PORT = process.env.PORT || 8080;

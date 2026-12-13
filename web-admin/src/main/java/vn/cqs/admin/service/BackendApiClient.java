@@ -3,10 +3,16 @@ package vn.cqs.admin.service;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.multipart.MultipartFile;
 import vn.cqs.admin.dto.ApiEnvelope;
 import vn.cqs.admin.dto.BookingDetailDto;
 import vn.cqs.admin.dto.BookingListResult;
@@ -26,6 +32,7 @@ import vn.cqs.admin.dto.ShowtimeDto;
 import vn.cqs.admin.dto.SnackDto;
 import vn.cqs.admin.dto.UserDto;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -81,6 +88,64 @@ public class BackendApiClient {
                 new ParameterizedTypeReference<ApiEnvelope<MovieDto>>() {
                 });
         return response == null ? null : response.getDuLieu();
+    }
+
+    public String uploadMoviePoster(MultipartFile file, String token) {
+        if (file == null || file.isEmpty()) {
+            throw new BackendApiException(400, "Vui lòng chọn file ảnh poster.");
+        }
+        try {
+            byte[] bytes = file.getBytes();
+            String originalFilename = file.getOriginalFilename();
+            String safeFilename = (originalFilename != null && !originalFilename.isBlank())
+                    ? originalFilename
+                    : "poster.jpg";
+
+            ByteArrayResource resource = new ByteArrayResource(bytes) {
+                @Override
+                public String getFilename() {
+                    return safeFilename;
+                }
+            };
+
+            HttpHeaders fileHeaders = new HttpHeaders();
+            MediaType fileMediaType = MediaType.APPLICATION_OCTET_STREAM;
+            if (file.getContentType() != null && !file.getContentType().isBlank()) {
+                try {
+                    fileMediaType = MediaType.parseMediaType(file.getContentType());
+                } catch (Exception ignored) {
+                    // Giữ MediaType mặc định nếu Content-Type không hợp lệ
+                }
+            }
+            fileHeaders.setContentType(fileMediaType);
+
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("poster", new HttpEntity<>(resource, fileHeaders));
+
+            RestClient.RequestBodySpec spec = backendRestClient.post()
+                    .uri("/api/movies/upload-poster")
+                    .contentType(MediaType.MULTIPART_FORM_DATA);
+            if (token != null && !token.isBlank()) {
+                spec = spec.header("Authorization", "Bearer " + token);
+            }
+
+            ApiEnvelope<Map<String, Object>> response = spec.body(body)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<ApiEnvelope<Map<String, Object>>>() {
+                    });
+
+            if (response != null && response.getDuLieu() != null) {
+                Object url = response.getDuLieu().get("poster_url");
+                if (url != null && !String.valueOf(url).isBlank()) {
+                    return String.valueOf(url);
+                }
+            }
+            throw new BackendApiException(502, "Backend không trả về URL poster sau khi tải ảnh.");
+        } catch (IOException ex) {
+            throw new BackendApiException(400, "Không đọc được file ảnh poster: " + ex.getMessage());
+        } catch (RestClientResponseException ex) {
+            throw new BackendApiException(ex.getStatusCode().value(), extractMessage(ex));
+        }
     }
 
     public MovieDto updateMovie(long movieId, Map<String, Object> payload, String token) {
